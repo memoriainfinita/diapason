@@ -45,6 +45,7 @@ if(DIAPASON_PLUGIN)
     juce_add_plugin(diapason_plugin
         PRODUCT_NAME "diapason"
         COMPANY_NAME "diapason"
+        ICON_BIG plugin/icon/diapason.png # drawn by tools/icon.py
         BUNDLE_ID "org.diapason.tuner"
         PLUGIN_MANUFACTURER_CODE Diap
         PLUGIN_CODE Dpsn

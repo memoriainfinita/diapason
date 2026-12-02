@@ -13,7 +13,7 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
 
 ## Status
 
-**Fase:** draft. Repo público; release v0.1.0 publicada el 2026-12-02 (instalador y zip, compilados por `release.yml`). Instalar y desinstalar con el instalador: lo prueba mykl. Tras la 0.1.0, el instalador deja elegir entre carpetas estándar y carpetas propias para los plugins (recordadas en la actualización), y la licencia se muestra sin pedir aceptarla; sin release aún.
+**Fase:** draft. Repo público; release v0.1.0 publicada el 2026-12-02 (instalador y zip, compilados por `release.yml`). Instalar y desinstalar con el instalador: lo prueba mykl. Tras la 0.1.0, el instalador deja elegir entre carpetas estándar y carpetas propias para los plugins (recordadas en la actualización), y la licencia se muestra sin pedir aceptarla. Icono: la joya encendida de la fila de afinado sobre el vinilo negro, dibujada por `tools/icon.py` con la geometría de `drawPilot`; lo llevan el `.exe` (`ICON_BIG`), el instalador y la entrada de desinstalación. Sin release aún.
 
 - Código: núcleo de medida (`core/`, sin JUCE, con su test) y plugin (`plugin/`), copiados de `impls/juce` del laboratorio el 2026-12-02. Cambios respecto al laboratorio: comentarios sin referencias a él; preferencias en `$XDG_CONFIG_HOME` o `~/.config/diapason/` en Linux; AU en macOS; JUCE y clap-juce-extensions descargados por CMake y fijados a commit
 - Documentación: README en inglés según el canon; guía en `docs/guide/` en inglés y español, con capturas hechas por script (`impls/juce/tools/daw/capture_guide.py` del laboratorio, en su REAPER portátil)

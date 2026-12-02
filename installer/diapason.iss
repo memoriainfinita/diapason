@@ -33,6 +33,9 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=diapason
+; drawn by tools/icon.py; installed beside the program so the uninstall entry has it without the app
+SetupIconFile=diapason.ico
+UninstallDisplayIcon={app}\diapason.ico
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -53,6 +56,7 @@ Source: "{#Artefacts}\VST3\diapason.vst3\*"; DestDir: "{code:PluginDir|vst3}\dia
 Source: "{#Artefacts}\CLAP\diapason.clap"; DestDir: "{code:PluginDir|clap}"; Components: clap; Flags: ignoreversion
 Source: "{#Artefacts}\LV2\diapason.lv2\*"; DestDir: "{code:PluginDir|lv2}\diapason.lv2"; Components: lv2; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Artefacts}\Standalone\diapason.exe"; DestDir: "{app}"; Components: standalone; Flags: ignoreversion
+Source: "diapason.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion
