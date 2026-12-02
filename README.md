@@ -36,7 +36,7 @@ Three themes: Dark, Light, and Lit, a physical device with wrinkle paint, glass 
 
 ## Accessibility
 
-Every control is reachable with Tab and named for screen readers, and the tuning, the status and both panels are exposed as text. On Windows, tuning changes go out as UI Automation notifications, read by the screen reader in its own voice. Not yet heard with a screen reader end to end: see the [guide](docs/guide/README.md#keyboard-and-screen-reader).
+Every control is reachable with Tab and named for screen readers, and the tuning, the status and both panels are exposed as text. On Windows, tuning changes go out as UI Automation notifications, meant for the screen reader to say in its own voice. Not yet heard with a screen reader end to end: see the [guide](docs/guide/README.md#keyboard-and-screen-reader).
 
 ## Privacy
 
@@ -52,7 +52,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
-The binaries land in `build/diapason_plugin_artefacts/Release/`. On Linux, install JUCE's dependencies first (the list is in [ci.yml](.github/workflows/ci.yml)). The Windows installer is built with Inno Setup from [installer/diapason.iss](installer/diapason.iss).
+The binaries land in `build/diapason_plugin_artefacts/Release/`. On Linux, install JUCE's dependencies first (the list is in [ci.yml](.github/workflows/ci.yml)). On Windows, [installer/package.ps1](installer/package.ps1) packs the build into the zip and the installer (Inno Setup 6, [installer/diapason.iss](installer/diapason.iss)).
 
 ## License
 
