@@ -18,7 +18,8 @@ jobs:
           $cmake = (Select-String -Path CMakeLists.txt -Pattern 'project\(diapason VERSION ([0-9.]+)').Matches[0].Groups[1].Value
           if ($tag -ne $cmake) { throw "tag $tag does not match CMakeLists.txt version $cmake" }
           "VERSION=$tag" >> $env:GITHUB_ENV
-      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      # The runner's own Visual Studio, as ci.yml builds; x64 is its default
+      - run: cmake -S . -B build
       - run: cmake --build build --config Release --parallel 4
       - run: ctest --test-dir build -C Release --output-on-failure
       - run: choco install innosetup -y --no-progress
