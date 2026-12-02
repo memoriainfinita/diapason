@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-diapason es un afinador estroboscópico de precisión, libre y gratuito, como plugin de audio y como aplicación independiente. Mide la nota que suena y cada uno de sus seis primeros parciales, y muestra siempre cuánto se puede fiar de la medida.
+diapason es un afinador estroboscópico de precisión para cualquier instrumento, libre y gratuito, como plugin de audio y como aplicación independiente. Mide la nota que suena y cada uno de sus seis primeros parciales.
 
 El plugin no toca el audio: lo deja pasar tal cual.
 

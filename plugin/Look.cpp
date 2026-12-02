@@ -873,6 +873,28 @@ void PanelLook::drawPilot (juce::Graphics& g, const std::vector<juce::Point<floa
     g.strokePath (shape, stroke (0.6f * s));
 }
 
+void PanelLook::drawCornerResizer (juce::Graphics& g, int w, int h, bool isMouseOver, bool isMouseDragging)
+{
+    const bool active = isMouseOver || isMouseDragging;
+    const float fw = static_cast<float> (w), fh = static_cast<float> (h);
+    if (pal.lit)
+    {
+        // the bottom right screw of drawPanelDecoration sits 10 from both edges, 5 in radius
+        if (active)
+        {
+            const juce::Point<float> c (fw - 10.0f * s, fh - 10.0f * s);
+            g.setColour (juce::Colours::white.withAlpha (isMouseDragging ? 0.35f : 0.22f));
+            g.drawEllipse (juce::Rectangle<float> (13.0f * s, 13.0f * s).withCentre (c), 1.0f * s);
+        }
+        return;
+    }
+    // two short strokes across the corner, in the panel's dim ink
+    g.setColour (pal.dim.withAlpha (active ? 0.9f : 0.5f));
+    const float u = std::min (fw, fh), m = 3.0f * s;
+    for (const float d : { 0.45f, 0.75f })
+        g.drawLine (fw - m, fh - m - u * d, fw - m - u * d, fh - m, 1.0f * s);
+}
+
 void PanelLook::drawPanelDecoration (juce::Graphics& g, juce::Rectangle<float> b) const
 {
     if (!pal.lit)

@@ -2,7 +2,7 @@
 
 [Versión en español](README.es.md)
 
-diapason is a free and open-source precision strobe tuner, as an audio plugin and as a standalone application. It measures the note being played and each of its first six partials, and it always shows how far the measurement can be trusted.
+diapason is a free and open-source precision strobe tuner for any instrument, as an audio plugin and as a standalone application. It measures the note being played and each of its first six partials.
 
 The plugin does not touch the audio: it passes it through unchanged.
 

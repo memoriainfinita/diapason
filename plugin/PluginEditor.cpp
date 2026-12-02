@@ -10,6 +10,7 @@
 namespace
 {
 constexpr float kBaseWidth = 560.0f;
+constexpr float kMinWidth = 380.0f, kMaxWidth = 1400.0f; // the device's width, scaled
 constexpr float kSettingsH = 212.0f;
 constexpr float kKeySize = 32.0f;  // the square keys in the panel's top right corner
 // the meter face keys, left to right, and the face each one picks
@@ -250,14 +251,24 @@ float DiapasonEditor::baseHeight() const
     return h;
 }
 
+juce::Rectangle<int> DiapasonEditor::content() const
+{
+    const float w = static_cast<float> (getWidth()), h = static_cast<float> (getHeight()), base = baseHeight();
+    const float s = juce::jlimit (kMinWidth / kBaseWidth, kMaxWidth / kBaseWidth, std::min (w / kBaseWidth, h / base));
+    const int cw = static_cast<int> (std::round (kBaseWidth * s)), ch = static_cast<int> (std::round (base * s));
+    return { (getWidth() - cw) / 2, (getHeight() - ch) / 2, cw, ch };
+}
+
 void DiapasonEditor::updateSize()
 {
+    // Any size the host gives is taken (the device centred in it); the window asks for the device's
+    // own size at the scale it has, so it grows and shrinks with the parts that are open.
     const float base = baseHeight();
-    constrainer.setMinimumSize (380, static_cast<int> (std::round (380.0f * base / kBaseWidth)));
-    constrainer.setMaximumSize (1400, static_cast<int> (std::round (1400.0f * base / kBaseWidth)));
-    constrainer.setFixedAspectRatio (kBaseWidth / base);
-    const int w = getWidth() > 0 ? getWidth() : static_cast<int> (kBaseWidth);
-    setSize (w, static_cast<int> (std::round (static_cast<float> (w) * base / kBaseWidth)));
+    constrainer.setMinimumSize (static_cast<int> (kMinWidth), static_cast<int> (std::round (kMinWidth * base / kBaseWidth)));
+    constrainer.setMaximumSize (4096, 4096);
+    // the scale last laid out: content() would already measure against the new height
+    const float s = look.scale() > 0.0f ? look.scale() : 1.0f;
+    setSize (static_cast<int> (std::round (kBaseWidth * s)), static_cast<int> (std::round (base * s)));
 }
 
 void DiapasonEditor::changeListenerCallback (juce::ChangeBroadcaster*)
@@ -275,7 +286,7 @@ void DiapasonEditor::applyPreferences()
     appliedTheme = theme;
     appliedDisc = prefs->discLight();
     if (lookChanged)
-        look.setPalette (Palette::make (theme, prefs->discLight()), static_cast<float> (getWidth()) / kBaseWidth);
+        look.setPalette (Palette::make (theme, prefs->discLight()), static_cast<float> (content().getWidth()) / kBaseWidth);
 
     partialsButton.setToggleState (prefs->showPartials(), juce::dontSendNotification);
     measurementButton.setToggleState (prefs->showMeasurement(), juce::dontSendNotification);
@@ -324,13 +335,14 @@ void DiapasonEditor::paint (juce::Graphics& g)
 
 void DiapasonEditor::resized()
 {
-    const float s = static_cast<float> (getWidth()) / kBaseWidth;
+    const auto box = content();
+    const float s = static_cast<float> (box.getWidth()) / kBaseWidth;
     if (std::abs (s - look.scale()) > 1e-4f)
     {
         look.setPalette (look.palette(), s);
         sendLookAndFeelChange();
     }
-    auto area = getLocalBounds();
+    auto area = box;
     auto take = [&] (float h) { return area.removeFromTop (static_cast<int> (std::round (h * s))); };
 
     arc.setBounds (take (ArcView::kHeight));
@@ -347,7 +359,7 @@ void DiapasonEditor::resized()
     // curve; each its own key with a little panel between them, not a bank sharing frames
     {
         const float k = kKeySize * s, step = k + 4.0f * s;
-        const float x = static_cast<float> (getWidth()) - 22.0f * s - k, y = 22.0f * s;
+        const float x = static_cast<float> (box.getRight()) - 22.0f * s - k, y = static_cast<float> (box.getY()) + 22.0f * s;
         partialsButton.setBounds (juce::Rectangle<float> (x - step, y, k, k).toNearestInt());
         measurementButton.setBounds (juce::Rectangle<float> (x, y, k, k).toNearestInt());
         settingsButton.setBounds (juce::Rectangle<float> (x, y + step, k, k).toNearestInt());

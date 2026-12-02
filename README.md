@@ -3,7 +3,7 @@
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue.svg)](LICENSE)
 [![JUCE](https://img.shields.io/badge/JUCE-9-8dc63f.svg)](https://juce.com)
 
-A precision strobe tuner, as an audio plugin and a standalone application, that always shows how far its reading can be trusted.
+A precision strobe tuner for any instrument, as an audio plugin and a standalone application.
 
 **Download:** [releases](https://github.com/memoriainfinita/diapason/releases) · **Guide:** [how to use it](docs/guide/README.md) ([en español](docs/guide/README.es.md))
 

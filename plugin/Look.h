@@ -80,6 +80,9 @@ public:
     void drawPilot (juce::Graphics&, const std::vector<juce::Point<float>>& corners, bool on) const;
     // Slotted screws in the corners and a bevelled edge (lit only).
     void drawPanelDecoration (juce::Graphics&, juce::Rectangle<float> bounds) const;
+    // The window's resize handle in the bottom right corner. Lit: the screw there is the handle, so
+    // nothing is drawn over it but a glint while the pointer is on it. Dark and Light: a small grip.
+    void drawCornerResizer (juce::Graphics&, int w, int h, bool isMouseOver, bool isMouseDragging) override;
 
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool highlighted,
                                bool down) override;
