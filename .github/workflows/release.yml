@@ -1,0 +1,45 @@
+name: release
+# A tag vX.Y.Z builds the Windows binaries, the installer and the zip, and publishes them as the
+# release of that tag. The tag must match the version in CMakeLists.txt.
+on:
+  push:
+    tags: ['v*']
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $cmake = (Select-String -Path CMakeLists.txt -Pattern 'project\(diapason VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          if ($tag -ne $cmake) { throw "tag $tag does not match CMakeLists.txt version $cmake" }
+          "VERSION=$tag" >> $env:GITHUB_ENV
+      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - run: cmake --build build --config Release --parallel 4
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Zip
+        shell: pwsh
+        run: |
+          $a = "build/diapason_plugin_artefacts/Release"
+          $z = "out/zip/diapason"
+          New-Item -ItemType Directory -Force $z | Out-Null
+          Copy-Item -Recurse "$a/VST3/diapason.vst3", "$a/CLAP/diapason.clap", "$a/LV2/diapason.lv2", "$a/Standalone/diapason.exe" $z
+          Copy-Item -Recurse LICENSE, THIRD-PARTY-NOTICES.md, licenses $z
+          Compress-Archive -Path $z -DestinationPath "out/diapason-$env:VERSION-windows-x64.zip"
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" "/DArtefacts=$pwd\build\diapason_plugin_artefacts\Release" installer\diapason.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" --title "diapason $env:VERSION" --generate-notes `
+            "out/diapason-$env:VERSION-windows-x64.zip" "out/diapason-$env:VERSION-windows-x64-setup.exe"
