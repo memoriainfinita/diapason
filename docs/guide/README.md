@@ -12,10 +12,10 @@ The plugin does not touch the audio: it passes it through unchanged.
 
 For Windows 10 or later (64-bit), from the [releases](https://github.com/memoriainfinita/diapason/releases):
 
-- **Installer** (`-setup.exe`): choose the formats, and it puts each in its folder. Uninstall it from Windows settings, like any program. diapason is not signed, so Windows SmartScreen may warn the first time: *More info*, then *Run anyway*.
+- **Installer** (`-setup.exe`): choose the formats, and whether the plugins go to the standard folders below or to folders of your own. If you choose your own, add them in your audio software's plugin settings. Uninstall it from Windows settings, like any program. diapason is not signed, so Windows SmartScreen may warn the first time: *More info*, then *Run anyway*.
 - **Zip**: copy each format to its folder yourself.
 
-| Format | File | Folder |
+| Format | File | Standard folder |
 |---|---|---|
 | VST3 | `diapason.vst3` (folder) | `C:\Program Files\Common Files\VST3\` |
 | CLAP | `diapason.clap` | `C:\Program Files\Common Files\CLAP\` |

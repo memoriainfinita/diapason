@@ -12,10 +12,10 @@ El plugin no toca el audio: lo deja pasar tal cual.
 
 Para Windows 10 o posterior (64 bits), desde las [releases](https://github.com/memoriainfinita/diapason/releases):
 
-- **Instalador** (`-setup.exe`): eliges los formatos y pone cada uno en su carpeta. Se desinstala desde la configuración de Windows, como cualquier programa. diapason no está firmado, así que SmartScreen puede avisar la primera vez: *Más información* y después *Ejecutar de todas formas*.
+- **Instalador** (`-setup.exe`): eliges los formatos, y si los plugins van a las carpetas estándar de la tabla o a carpetas tuyas. Si eliges las tuyas, añádelas en los ajustes de plugins de tu programa de audio. Se desinstala desde la configuración de Windows, como cualquier programa. diapason no está firmado, así que SmartScreen puede avisar la primera vez: *Más información* y después *Ejecutar de todas formas*.
 - **Zip**: copias tú cada formato a su carpeta.
 
-| Formato | Archivo | Carpeta |
+| Formato | Archivo | Carpeta estándar |
 |---|---|---|
 | VST3 | `diapason.vst3` (carpeta) | `C:\Program Files\Common Files\VST3\` |
 | CLAP | `diapason.clap` | `C:\Program Files\Common Files\CLAP\` |
