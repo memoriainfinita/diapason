@@ -9,7 +9,7 @@ Qué es verdad ahora.
 
 ## Project
 
-diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en macOS) y aplicación independiente, con JUCE 9. Libre (AGPLv3) y gratuito. Sale del laboratorio `0_draft\diapason-v0`, donde se construyó también una versión Rust y el banco de pruebas que mide el núcleo; aquí solo vive la versión que se publica.
+diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en macOS) y aplicación independiente, con JUCE 9. Libre (AGPLv3) y gratuito. Sale de un laboratorio local, no publicado, donde se construyó también una versión Rust y el banco de pruebas que mide el núcleo; aquí solo vive la versión que se publica.
 
 ## Status
 
