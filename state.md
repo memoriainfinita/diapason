@@ -26,7 +26,7 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
 
 ## TODO
 
-- [ ] Lector de pantalla: oír la lectura con NVDA, JAWS o Narrador. La entrega a NVDA es intermitente (aparcado en el laboratorio)
+- [ ] Lector de pantalla: oír la lectura con NVDA, JAWS o Narrador. La entrega a NVDA es intermitente (aparcado en el laboratorio). 2026-12-04, con el binario publicado y NVDA 2026.3.1 en silencio (`live_nvda.py --debug`, 25 s de barrido): NVDA recibe y pone en cola las 6 notificaciones UIA del plugin (`diapason.tuning`) pero no dice ninguna, y su foco sale de REAPER (24 líneas de otras ventanas). El plugin entrega; queda ver si es la regla del foco de NVDA
 - [ ] macOS: probar, pasar auval
 - [ ] Linux: probar
 - [ ] Interfaz en más idiomas: hoy solo inglés
