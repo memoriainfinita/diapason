@@ -35,6 +35,6 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
 ## TODO
 
 - [ ] Lector de pantalla: JAWS y Narrador sin probar. El lado del plugin está verificado (notificaciones UIA; NVDA las dice todas con el host al frente). Narrador no deja registro de lo que dice, así que no se automatiza como NVDA: el banco `live_narrator.py` (2026-12-06) dependía de oído y foco y quedó archivado en `local/.backups`. Queda a quien lo use de verdad
-- [ ] macOS: auval y pluginval en CI preparados; probarlo a mano en el Mac
+- [ ] macOS: auval y pluginval en CI preparados; el CI guarda un zip universal (`diapason-macos`, firmado ad hoc con `installer/package-macos.sh`, sin notarizar). Probarlo a mano en el Mac de mykl
 - [ ] Linux: pluginval en CI preparado; probarlo a mano
 - [ ] Firma del instalador: solicitud a SignPath Foundation (mykl); después, adaptar `release.yml` a su flujo

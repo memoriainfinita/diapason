@@ -17,7 +17,12 @@ jobs:
           sudo apt-get install -y libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
             libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev \
             libxrender-dev libxi-dev libegl-dev libglu1-mesa-dev mesa-common-dev xvfb
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      # macOS: universal, for Apple Silicon and Intel Macs
+      - shell: bash
+        run: |
+          args=()
+          [ "$RUNNER_OS" = macOS ] && args+=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64")
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "${args[@]}"
       - run: cmake --build build --config Release --parallel 4
       - run: ctest --test-dir build -C Release --output-on-failure
 
@@ -33,6 +38,14 @@ jobs:
         with:
           name: diapason-windows
           path: out/*.*
+      # macOS: the same, as a zip with every format and the application, signed ad hoc
+      - if: runner.os == 'macOS'
+        run: bash installer/package-macos.sh
+      - if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: diapason-macos
+          path: out/*.zip
 
       # The built plugins through the format validators, at fixed versions. pluginval loads each
       # format the platform has, opens its editor (on Linux in a virtual display) and checks state,
