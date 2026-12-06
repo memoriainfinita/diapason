@@ -24,6 +24,7 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
 - Idiomas (2026-12-06, sin release): todo texto del panel y del lector de pantalla pasa por `TRANS`, con el inglés de clave; cada idioma es un archivo en `plugin/lang/` (hoy `es.txt`), con `@name`, `@notes` (nombre de notas por defecto) y `@decimal`. Fila nueva en AJUSTES: NOTAS (letras, solfeo con La3 = 440, alemán) e IDIOMA (Sistema por defecto, English, Español). Los parámetros del host siguen en inglés. Las fuentes solo cubren latín (Latin-1 y Latin Ext-A en Barlow): otro alfabeto pide otra fuente. Probado con un pseudoidioma un 40 % más largo: cabe en los tres temas. En los visores (B612 Mono, ancho fijo) el signo decimal, coma o punto, se dibuja en media casilla, centrado por su tinta (la fuente no lo centra en la casilla): a casilla entera «293,66477» se leía «293, 66477» (decidido por mykl el 2026-12-06). En la app independiente quedan en inglés los textos fijos de JUCE («Options», el aviso de entrada silenciada); los que pasan por TRANS están traducidos. El desplegable de IDIOMA, como las teclas, no deja el foco marcado tras un clic
 - Validado en Windows el 2026-12-06 con los idiomas: pluginval rigor 10, clap-validator 31/0 (el aviso `state-invalid-random` de siempre), Steinberg 537/537, test del núcleo
 - Lector de pantalla: NVDA 2026.3.1 dice los avisos del plugin (11/11 en inglés, 10/10 en español) con REAPER al frente. La causa de lo intermitente era la regla de NVDA: descarta una notificación UIA si su foco está en otro proceso (`event_UIA_notification`, compara `appModule`). Banco en `local/tools/live_nvda.py` (máster silenciado, REAPER al frente, informe del foco por segundo)
+- Octava: el «A 3» que NVDA dijo con «Barrido −40 a +40 c» es correcto. `04-barrido.wav` barre A3 (215 a 225 Hz, con armónicos), no A4; el núcleo no tiene error de octava ahí (medido el 2026-12-06)
 - CI: `ci.yml` pasa pluginval v1.0.4 (VST3; LV2 en Linux; AU y auval en macOS) y clap-validator 0.4.1, después del empaquetado de Windows (un fallo de validación no cuesta el artefacto). El paso LV2 no hace fallar la ejecución (`continue-on-error`) hasta confirmar que pluginval aloja LV2. Sin ejecutar: corre con el próximo push
 - Firma: Azure Artifact Signing solo valida a particulares de EE. UU. y Canadá. Vía recomendada, SignPath Foundation (gratuita para código abierto; el editor del certificado es la fundación). La solicitud es de mykl
 
@@ -31,7 +32,6 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
 
 ## TODO
 
-- [ ] Octava: en la señal «Barrido −40 a +40 c» alrededor de A4, el plugin dice «A 3, flat 40 cents» y luego «A 3 in tune» (2026-12-06, con NVDA). Parece un error de octava del núcleo con esa señal: investigar
 - [ ] Lector de pantalla: probar con JAWS y Narrador (NVDA ya dice los avisos)
 - [ ] macOS: auval y pluginval en CI preparados; probarlo a mano en el Mac
 - [ ] Linux: pluginval en CI preparado; probarlo a mano
