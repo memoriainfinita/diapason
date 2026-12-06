@@ -9,17 +9,20 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      # JUCE's Linux dependencies, without the web browser and curl (both off in diapason)
+      # JUCE's Linux dependencies, without the web browser and curl (both off in diapason); xvfb
+      # for pluginval, which opens the editor
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
             libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev \
-            libxrender-dev libxi-dev libegl-dev libglu1-mesa-dev mesa-common-dev
+            libxrender-dev libxi-dev libegl-dev libglu1-mesa-dev mesa-common-dev xvfb
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release --parallel 4
       - run: ctest --test-dir build -C Release --output-on-failure
-      # Windows: the zip and the installer on every push, the same as a release builds them
+
+      # Windows: the zip and the installer on every push, the same as a release builds them. Before
+      # the validators, so a validator's failure does not cost the artefact.
       - if: runner.os == 'Windows'
         run: choco install innosetup -y --no-progress
       - if: runner.os == 'Windows'
@@ -30,3 +33,60 @@ jobs:
         with:
           name: diapason-windows
           path: out/*.*
+
+      # The built plugins through the format validators, at fixed versions. pluginval loads each
+      # format the platform has, opens its editor (on Linux in a virtual display) and checks state,
+      # parameters and processing at its strictest level; clap-validator checks the CLAP.
+      - name: Validators
+        shell: bash
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/validators" && cd "$RUNNER_TEMP/validators"
+          case "$RUNNER_OS" in
+            Linux)   pv=pluginval_Linux.zip;   cv=clap-validator-0.4.1-127-g152b982-ubuntu-22.04.zip ;;
+            macOS)   pv=pluginval_macOS.zip;   cv=clap-validator-0.4.1-127-g152b982-macos-universal.zip ;;
+            Windows) pv=pluginval_Windows.zip; cv=clap-validator-0.4.1-127-g152b982-windows.zip ;;
+          esac
+          curl -sSLf -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/$pv"
+          curl -sSLf -o cv.zip "https://github.com/free-audio/clap-validator/releases/download/0.4.1/$cv"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z x -y -opluginval pv.zip > /dev/null
+            7z x -y -oclap-validator cv.zip > /dev/null
+          else
+            unzip -q pv.zip -d pluginval
+            unzip -q cv.zip -d clap-validator
+          fi
+          find pluginval clap-validator -type f \( -name pluginval -o -name pluginval.exe -o -name clap-validator -o -name clap-validator.exe \) -exec chmod +x {} \;
+      - name: pluginval (VST3)
+        shell: bash
+        run: |
+          pv=$(find "$RUNNER_TEMP/validators/pluginval" -type f \( -name pluginval -o -name pluginval.exe \) | head -n1)
+          run=""; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
+          $run "$pv" --strictness-level 10 --validate-in-process --validate build/diapason_plugin_artefacts/Release/VST3/diapason.vst3
+      # Whether pluginval v1.0.4 hosts LV2 is not confirmed yet: this step reports without failing
+      # the run until it is.
+      - name: pluginval (LV2)
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        shell: bash
+        run: |
+          pv=$(find "$RUNNER_TEMP/validators/pluginval" -type f -name pluginval | head -n1)
+          xvfb-run -a "$pv" --strictness-level 10 --validate-in-process --validate build/diapason_plugin_artefacts/Release/LV2/diapason.lv2
+      - name: clap-validator
+        shell: bash
+        run: |
+          cv=$(find "$RUNNER_TEMP/validators/clap-validator" -type f \( -name clap-validator -o -name clap-validator.exe \) | head -n1)
+          "$cv" validate build/diapason_plugin_artefacts/Release/CLAP/diapason.clap
+      # macOS: the Audio Unit, installed for the runner's user so the system finds it, then auval
+      # with the codes from CMakeLists.txt (effect, Dpsn, Diap) and pluginval on the same component
+      - name: auval and pluginval (AU)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/diapason_plugin_artefacts/Release/AU/diapason.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -a | grep -i diap || true
+          auval -strict -v aufx Dpsn Diap
+          pv=$(find "$RUNNER_TEMP/validators/pluginval" -type f -name pluginval | head -n1)
+          "$pv" --strictness-level 10 --validate-in-process --validate ~/Library/Audio/Plug-Ins/Components/diapason.component
