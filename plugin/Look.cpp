@@ -258,7 +258,7 @@ namespace
 // left by half a cell, as the point's narrow shape lets it pass for a narrow one.
 void drawFigures (juce::Graphics& g, const juce::String& text, juce::Rectangle<float> area, juce::Justification just)
 {
-    if (!text.containsChar (','))
+    if (!text.containsAnyOf (",."))
     {
         g.drawText (text, area, just, false);
         return;
@@ -266,12 +266,18 @@ void drawFigures (juce::Graphics& g, const juce::String& text, juce::Rectangle<f
     juce::GlyphArrangement ga;
     ga.addLineOfText (g.getCurrentFont(), text, 0.0f, 0.0f);
     const int n = ga.getNumGlyphs();
-    // the comma a quarter of a cell to the left, what follows it half a cell: a cell of half width
+    // The decimal sign in a cell of half width: its ink centred in the first half of its cell,
+    // what follows it half a cell to the left. By the ink, because the font does not centre the
+    // point in its cell.
     for (int i = 0; i < n; ++i)
-        if (ga.getGlyph (i).getCharacter() == ',')
+        if (const auto c = ga.getGlyph (i).getCharacter(); c == ',' || c == '.')
         {
-            const float cell = ga.getGlyph (i).getBounds().getWidth();
-            ga.moveRangeOfGlyphs (i, 1, -0.25f * cell, 0.0f);
+            const auto cellBox = ga.getGlyph (i).getBounds();
+            const float cell = cellBox.getWidth();
+            juce::Path ink;
+            ga.getGlyph (i).createPath (ink);
+            const float centre = ink.isEmpty() ? cellBox.getCentreX() : ink.getBounds().getCentreX();
+            ga.moveRangeOfGlyphs (i, 1, cellBox.getX() + 0.25f * cell - centre, 0.0f);
             if (i + 1 < n)
                 ga.moveRangeOfGlyphs (i + 1, n - i - 1, -0.5f * cell, 0.0f);
         }
