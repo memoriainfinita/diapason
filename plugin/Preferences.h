@@ -15,25 +15,22 @@ public:
     // printed face lit in the disc's light, as if one lamp lit both.
     enum class MeterFace { cream = 0, glass = 1, disc = 2 };
 
+    // In diapason/preferences.settings. Up to 0.1.1 they were in diapason/diapason.settings, which
+    // on Windows is also where JUCE's standalone application keeps its own state: two files open
+    // on one, each saving its own copy over the other's. The first run of a later version takes
+    // the preferences from there; that file is left to the application.
     Preferences()
     {
         juce::PropertiesFile::Options o;
-        o.applicationName = "diapason";
         o.filenameSuffix = ".settings";
         o.folderName = "diapason";
         o.osxLibrarySubFolder = "Application Support";
         o.storageFormat = juce::PropertiesFile::storeAsXML;
-       #if JUCE_LINUX || JUCE_BSD
-        // JUCE would put the folder straight in the home directory: follow the XDG base
-        // directories instead ($XDG_CONFIG_HOME, or ~/.config when unset or not absolute).
-        const auto xdg = juce::SystemStats::getEnvironmentVariable ("XDG_CONFIG_HOME", {});
-        const auto config = juce::File::isAbsolutePath (xdg)
-                                ? juce::File (xdg)
-                                : juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile (".config");
-        file = std::make_unique<juce::PropertiesFile> (config.getChildFile ("diapason").getChildFile ("diapason.settings"), o);
-       #else
-        file = std::make_unique<juce::PropertiesFile> (o);
-       #endif
+        const auto current = fileNamed (o, "preferences");
+        const bool fresh = !current.existsAsFile();
+        file = std::make_unique<juce::PropertiesFile> (current, o);
+        if (fresh)
+            takeFrom (fileNamed (o, "diapason"), o);
     }
 
     ~Preferences() override { file->saveIfNeeded(); }
@@ -70,6 +67,36 @@ public:
     void setNoteNaming (int n) { set ("note_names", juce::jlimit (-1, 2, n)); }
 
 private:
+    static juce::File fileNamed (juce::PropertiesFile::Options o, const juce::String& name)
+    {
+        o.applicationName = name;
+       #if JUCE_LINUX || JUCE_BSD
+        // JUCE would put the folder straight in the home directory: follow the XDG base
+        // directories instead ($XDG_CONFIG_HOME, or ~/.config when unset or not absolute).
+        const auto xdg = juce::SystemStats::getEnvironmentVariable ("XDG_CONFIG_HOME", {});
+        const auto config = juce::File::isAbsolutePath (xdg)
+                                ? juce::File (xdg)
+                                : juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile (".config");
+        return config.getChildFile (o.folderName).getChildFile (name + o.filenameSuffix);
+       #else
+        return o.getDefaultFile();
+       #endif
+    }
+
+    // Only the preferences' own keys: on Windows the old file also holds the application's.
+    void takeFrom (const juce::File& old, const juce::PropertiesFile::Options& o)
+    {
+        if (!old.existsAsFile())
+            return;
+        const juce::PropertiesFile before (old, o);
+        for (const auto* key : { "theme", "disc_light", "meter_face", "strobe_speed", "tolerance_cents",
+                                 "reduce_motion", "show_partials", "show_measurement", "show_settings",
+                                 "language", "note_names" })
+            if (before.containsKey (key))
+                file->setValue (key, before.getValue (key));
+        file->saveIfNeeded();
+    }
+
     void set (const juce::String& key, const juce::var& value)
     {
         if (file->getValue (key) == value.toString())
