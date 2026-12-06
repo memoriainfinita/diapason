@@ -2,6 +2,11 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#if JucePlugin_Build_Standalone
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
+#endif
+
 namespace
 {
 constexpr double kFrameSeconds = 0.02;
@@ -105,12 +110,30 @@ private:
 
 // ------------------------------------------------------------------------------- processor
 
+// A tuner has nothing to play: as an application it only listens. With no output, JUCE's
+// standalone sees no feedback loop to warn about, so it shows no "input is muted" notice and no
+// mute switch. In a host the audio passes through untouched.
+juce::AudioProcessor::BusesProperties DiapasonProcessor::buses()
+{
+    auto b = BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true);
+    if (juce::PluginHostType::getPluginLoadedAs() != wrapperType_Standalone)
+        b = b.withOutput ("Output", juce::AudioChannelSet::stereo(), true);
+    return b;
+}
+
 DiapasonProcessor::DiapasonProcessor()
-    : AudioProcessor (BusesProperties()
-                          .withInput ("Input", juce::AudioChannelSet::stereo(), true)
-                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+    : AudioProcessor (buses()),
       parameters (*this, nullptr, "diapason", createLayout())
 {
+   #if JucePlugin_Build_Standalone
+    // JUCE's standalone mutes the input by default, feedback loop or not, and would keep this
+    // tuner deaf with no switch to hear: unmute it once the application has set itself up.
+    if (wrapperType == wrapperType_Standalone)
+        juce::MessageManager::callAsync ([] {
+            if (auto* holder = juce::StandalonePluginHolder::getInstance())
+                holder->getMuteInputValue().setValue (false);
+        });
+   #endif
 }
 
 DiapasonProcessor::~DiapasonProcessor()
@@ -123,7 +146,8 @@ bool DiapasonProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
     const auto in = layouts.getMainInputChannelSet();
     if (in != juce::AudioChannelSet::mono() && in != juce::AudioChannelSet::stereo())
         return false;
-    return in == layouts.getMainOutputChannelSet();
+    const auto out = layouts.getMainOutputChannelSet();
+    return out == in || (wrapperType == wrapperType_Standalone && out.isDisabled());
 }
 
 void DiapasonProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)

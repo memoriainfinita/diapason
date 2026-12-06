@@ -55,6 +55,8 @@ public:
 private:
     class AnalysisThread;
 
+    static BusesProperties buses();
+
     juce::AbstractFifo fifo_ { 1 };
     std::vector<float> fifoData_;
     std::vector<float> mono_;
