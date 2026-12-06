@@ -1,6 +1,6 @@
 ---
 created: 2026-12-02
-last_updated: 2026-12-04
+last_updated: 2026-12-06
 ---
 
 # diapason — state
@@ -16,18 +16,24 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
 **Fase:** draft. Repo público; releases v0.1.0 y v0.1.1 publicadas el 2026-12-02 (instalador y zip, compilados por `release.yml`). v0.1.1 lleva todo lo que sigue; sus dos archivos se descargan sin cuenta, con versión 0.1.1 e icono, y el zip trae los cuatro formatos y las 27 licencias. Instalador de la 0.1.1 probado por mykl: bien. Tras la 0.1.0, el instalador deja elegir entre carpetas estándar y carpetas propias para los plugins (recordadas en la actualización), y la licencia se muestra sin pedir aceptarla. Icono: la joya encendida de la fila de afinado sobre el vinilo negro, dibujada por `tools/icon.py` con la geometría de `drawPilot`; lo llevan el `.exe` (`ICON_BIG`), el instalador y la entrada de desinstalación. Ventana: el editor acepta cualquier tamaño que le dé el programa; el aparato se escala a su proporción y se centra, y el panel llena el resto (antes REAPER pintaba de blanco el hueco cuando su ancho mínimo superaba el del editor). El asa de redimensionar de JUCE no se dibuja: en Lit el tornillo de la esquina es el asa, en Dark y Light dos trazos. Capturas de la guía rehechas.
 
 - Código: núcleo de medida (`core/`, sin JUCE, con su test) y plugin (`plugin/`), copiados de `impls/juce` del laboratorio el 2026-12-02. Cambios respecto al laboratorio: comentarios sin referencias a él; preferencias en `$XDG_CONFIG_HOME` o `~/.config/diapason/` en Linux; AU en macOS; JUCE y clap-juce-extensions descargados por CMake y fijados a commit
-- Documentación: README en inglés según el canon; guía en `docs/guide/` en inglés y español, con capturas hechas por script (`.archive/diapason-v0/impls/juce/tools/daw/capture_guide.py`, local y sin publicar; apunta aún a una ruta del entorno de pruebas que ya no existe)
+- Documentación: README en inglés según el canon; guía en `docs/guide/` en inglés (capturas en `img/`) y en español (capturas en `img/es/`, interfaz en español). Las capturas se hacen con `local/tools/capture_guide.py <repo> <idioma> [trabajos]` desde la copia de REAPER; el script del laboratorio (`.archive/.../capture_guide.py`) apuntaba a rutas que ya no existen y queda superado. Con los tres paneles abiertos el editor no cabe en la pantalla: `panels` y la imagen del README muestran PARTIALS y MEASUREMENT. Las capturas inglesas salvo `panels` y `settings` son de antes del 2026-12-06 (otras señales, pies de foto acordes)
 - Copia de REAPER para probarlo a mano: `local/reaper-diapason` (ignorada por git: lleva grabaciones de terceros), con sus lanzadores y `LEEME.txt`. Aquí desde el 2026-12-04
 - Distribución: `installer/package.ps1` empaqueta el zip y el instalador (Inno Setup, `installer/diapason.iss`). `ci.yml` compila y pasa el test en Windows, macOS y Linux, y en Windows empaqueta y guarda el resultado como artefacto. `release.yml`, con una etiqueta `vX.Y.Z` que coincide con la versión de `CMakeLists.txt`, hace lo mismo y lo publica como release
 - Verificado en Windows (2026-12-02): compila con las dependencias descargadas por CMake, test del núcleo, Steinberg 537/537 (`-e`), pluginval rigor 10 sin fallos, clap-validator 31/0/12 saltados con el aviso del envoltorio de siempre (`state-invalid-random`); el zip se genera. Sin verificar: instalar y desinstalar con el instalador, y probar en macOS y Linux
-- Remoto público `memoriainfinita/diapason` desde el 2026-12-02. Primera CI (`fc8cfcb`) en verde en Windows, macOS y Linux: compila y pasa el test en los tres. En Windows, Inno Setup compila el instalador (8,3 MB) y el zip (14,9 MB), en el artefacto `diapason-windows`. Sin release todavía
+- Remoto público `memoriainfinita/diapason` desde el 2026-12-02. Primera CI (`fc8cfcb`) en verde en Windows, macOS y Linux: compila y pasa el test en los tres. En Windows, Inno Setup compila el instalador (8,3 MB) y el zip (14,9 MB), en el artefacto `diapason-windows`
+- Idiomas (2026-12-06, sin release): todo texto del panel y del lector de pantalla pasa por `TRANS`, con el inglés de clave; cada idioma es un archivo en `plugin/lang/` (hoy `es.txt`), con `@name`, `@notes` (nombre de notas por defecto) y `@decimal`. Fila nueva en AJUSTES: NOTAS (letras, solfeo con La3 = 440, alemán) e IDIOMA (Sistema por defecto, English, Español). Los parámetros del host siguen en inglés. Las fuentes solo cubren latín (Latin-1 y Latin Ext-A en Barlow): otro alfabeto pide otra fuente. Probado con un pseudoidioma un 40 % más largo: cabe en los tres temas. En los visores (B612 Mono, ancho fijo) la coma decimal se dibuja en media casilla: a casilla entera «293,66477» se leía «293, 66477» (decidido por mykl el 2026-12-06). En la app independiente quedan en inglés los textos fijos de JUCE («Options», el aviso de entrada silenciada); los que pasan por TRANS están traducidos. El desplegable de IDIOMA, como las teclas, no deja el foco marcado tras un clic
+- Validado en Windows el 2026-12-06 con los idiomas: pluginval rigor 10, clap-validator 31/0 (el aviso `state-invalid-random` de siempre), Steinberg 537/537, test del núcleo
+- Lector de pantalla: NVDA 2026.3.1 dice los avisos del plugin (11/11 en inglés, 10/10 en español) con REAPER al frente. La causa de lo intermitente era la regla de NVDA: descarta una notificación UIA si su foco está en otro proceso (`event_UIA_notification`, compara `appModule`). Banco en `local/tools/live_nvda.py` (máster silenciado, REAPER al frente, informe del foco por segundo)
+- CI: `ci.yml` pasa pluginval v1.0.4 (VST3; LV2 en Linux; AU y auval en macOS) y clap-validator 0.4.1, después del empaquetado de Windows (un fallo de validación no cuesta el artefacto). El paso LV2 no hace fallar la ejecución (`continue-on-error`) hasta confirmar que pluginval aloja LV2. Sin ejecutar: corre con el próximo push
+- Firma: Azure Artifact Signing solo valida a particulares de EE. UU. y Canadá. Vía recomendada, SignPath Foundation (gratuita para código abierto; el editor del certificado es la fundación). La solicitud es de mykl
 
-**Retomar por:** lo que decida mykl.
+**Retomar por:** lo que decida mykl. Al primer push, mirar el CI con los validadores nuevos en macOS y Linux.
 
 ## TODO
 
-- [ ] Lector de pantalla: oír la lectura con NVDA, JAWS o Narrador. La entrega a NVDA es intermitente (aparcado en el laboratorio). 2026-12-04, con el binario publicado y NVDA 2026.3.1 en silencio (`live_nvda.py --debug`, 25 s de barrido): NVDA recibe y pone en cola las 6 notificaciones UIA del plugin (`diapason.tuning`) pero no dice ninguna, y su foco sale de REAPER (24 líneas de otras ventanas). El plugin entrega; queda ver si es la regla del foco de NVDA
-- [ ] macOS: probar, pasar auval
-- [ ] Linux: probar
-- [ ] Interfaz en más idiomas: hoy solo inglés
-- [ ] Firma del instalador (sin firmar, SmartScreen avisa)
+- [ ] Octava: en la señal «Barrido −40 a +40 c» alrededor de A4, el plugin dice «A 3, flat 40 cents» y luego «A 3 in tune» (2026-12-06, con NVDA). Parece un error de octava del núcleo con esa señal: investigar
+- [ ] Lector de pantalla: probar con JAWS y Narrador (NVDA ya dice los avisos)
+- [ ] macOS: auval y pluginval en CI preparados; probarlo a mano en el Mac
+- [ ] Linux: pluginval en CI preparado; probarlo a mano
+- [ ] Firma del instalador: solicitud a SignPath Foundation (mykl); después, adaptar `release.yml` a su flujo
+- [ ] Comprobar si la app independiente oye la entrada nada más abrirla: JUCE la silencia por defecto para evitar realimentación (aviso «Audio input is muted»)

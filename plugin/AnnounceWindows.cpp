@@ -13,8 +13,9 @@
 // without it there is no announcement (never SAPI).
 //
 // NVDA says a notification only while its focus is in the same application as the element that
-// raises it (NVDAObjects/UIA/__init__.py, event_UIA_notification: "Do not announce notifications
-// from background apps"). Delivery to NVDA is still intermittent and unexplained.
+// raises it (NVDAObjects/UIA/__init__.py, event_UIA_notification, which compares app modules: "Do
+// not announce notifications from background apps"). With the host in front, NVDA 2026.3.1 says
+// every one; the misses seen before were runs where the focus had left the host.
 #ifndef NOMINMAX
  #define NOMINMAX
 #endif

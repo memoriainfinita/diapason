@@ -7,7 +7,7 @@ A precision strobe tuner for any instrument, as an audio plugin and a standalone
 
 **Download:** [releases](https://github.com/memoriainfinita/diapason/releases) · **Guide:** [how to use it](docs/guide/README.md) ([en español](docs/guide/README.es.md))
 
-![diapason in the Lit theme with its three panels open: a B1 three cents flat, the six partials and the measurement](docs/diapason-demo.png)
+![diapason in the Lit theme with PARTIALS and MEASUREMENT open: a piano C3 in tune, its six partials rising above the harmonic series, and its inharmonicity](docs/diapason-demo.png)
 
 ## Measure
 
@@ -24,9 +24,13 @@ The plugin passes the audio through untouched.
 VST3, CLAP and LV2 plugins, and a standalone application.
 
 - **Windows:** tested. VST3 and CLAP in REAPER, LV2 in Carla; checked with pluginval, clap-validator and Steinberg's VST3 validator. Releases carry the binaries as an installer and as a zip
-- **macOS and Linux:** not tested yet. Build from source; on macOS the build adds AU
+- **macOS and Linux:** not tested by hand yet. Build from source; on macOS the build adds AU
 
-The [ci workflow](.github/workflows/ci.yml) builds and tests on all three.
+The [ci workflow](.github/workflows/ci.yml) builds and tests on all three, and runs the plugins through pluginval and clap-validator (and auval on macOS).
+
+## Languages
+
+English and Spanish, for the panel and for what the screen reader says; by default, the system's language. Notes named with letters (C D E), solfège (Do Re Mi) or German (C D H). Each language is one file in [plugin/lang](plugin/lang): adding one is adding a file (see [plugin/Language.h](plugin/Language.h)).
 
 ## Look
 
@@ -36,7 +40,7 @@ Three themes: Dark, Light, and Lit, a physical device with wrinkle paint, glass 
 
 ## Accessibility
 
-Every control is reachable with Tab and named for screen readers, and the tuning, the status and both panels are exposed as text. On Windows, tuning changes go out as UI Automation notifications, meant for the screen reader to say in its own voice. Not yet heard with a screen reader end to end: see the [guide](docs/guide/README.md#keyboard-and-screen-reader).
+Every control is reachable with Tab and named for screen readers, and the tuning, the status and both panels are exposed as text. On Windows, tuning changes go out as UI Automation notifications, said by the screen reader in its own voice; NVDA says them while its focus is in the host, as it does for every application's notifications. Not yet tried with JAWS or Narrator. See the [guide](docs/guide/README.md#keyboard-and-screen-reader).
 
 ## Privacy
 
