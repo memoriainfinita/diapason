@@ -68,6 +68,8 @@ jobs:
           else
             unzip -q pv.zip -d pluginval
             unzip -q cv.zip -d clap-validator
+            # the Linux and macOS zips hold a tarball, which keeps the executable bit
+            for t in clap-validator/*.tar.gz; do tar -xzf "$t" -C clap-validator; done
           fi
           find pluginval clap-validator -type f \( -name pluginval -o -name pluginval.exe -o -name clap-validator -o -name clap-validator.exe \) -exec chmod +x {} \;
       - name: pluginval (VST3)
