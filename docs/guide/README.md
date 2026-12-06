@@ -24,7 +24,7 @@ For Windows 10 or later (64-bit), from the [releases](https://github.com/memoria
 
 Then ask your audio software to rescan its plugins. diapason appears as an analyzer, among the effects. One format is enough: the one your software uses.
 
-The standalone application takes its audio from the input chosen in its audio settings window.
+The standalone application takes its audio from the input chosen in its audio settings window. It only listens: it has no output, so it cannot feed back, and its input is never muted.
 
 ## The window
 
@@ -113,7 +113,7 @@ Numbers use the language's decimal separator; a field takes either a point or a 
 
 The numeric fields (A4, CLOCK, IN TUNE WITHIN) are changed by dragging up or down (with Shift, in fine steps), with the mouse wheel, with the arrow keys, or by double-clicking to type the value.
 
-A4 and CLOCK are plugin parameters: they are saved with each project and the host can automate them. Everything else is a personal preference: it applies to every open diapason window and is remembered between sessions. They are kept in `%APPDATA%\diapason\diapason.settings` on Windows, `~/Library/Application Support/diapason/` on macOS and `~/.config/diapason/` on Linux.
+A4 and CLOCK are plugin parameters: they are saved with each project and the host can automate them. Everything else is a personal preference: it applies to every open diapason window and is remembered between sessions. They are kept in `preferences.settings`, in `%APPDATA%\diapason\` on Windows, `~/Library/Application Support/diapason/` on macOS and `~/.config/diapason/` on Linux; version 0.1 kept them in `diapason.settings` in the same folder, and the first run of a later version takes them from there.
 
 ![The SETTINGS panel](img/settings.png)
 

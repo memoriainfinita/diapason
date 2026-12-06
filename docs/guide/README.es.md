@@ -26,7 +26,7 @@ Para Windows 10 o posterior (64 bits), desde las [releases](https://github.com/m
 
 Después, pide al programa de audio que vuelva a buscar plugins. diapason aparece como analizador, entre los efectos. Basta con un formato: el que use tu programa.
 
-La aplicación independiente toma el audio de la entrada que se elija en su ventana de opciones de audio.
+La aplicación independiente toma el audio de la entrada que se elija en su ventana de opciones de audio. Solo escucha: no tiene salida, así que no puede realimentarse, y su entrada nunca se silencia.
 
 ## La ventana
 
@@ -115,7 +115,7 @@ Los números llevan el separador decimal del idioma; al escribir un valor, los c
 
 Los campos numéricos (LA3, RELOJ, TOLERANCIA) se cambian arrastrando arriba o abajo (con Mayúsculas, en pasos finos), con la rueda del ratón, con las flechas del teclado, o con doble clic para escribir el valor.
 
-La referencia y el reloj son parámetros del plugin: se guardan con cada proyecto y el host puede automatizarlos. En el host conservan sus nombres en inglés («A4», «Clock correction») para que un proyecto se abra igual en cualquier idioma. Todo lo demás son preferencias de la persona: valen para todas las ventanas de diapason abiertas y se recuerdan entre sesiones. Se guardan en `%APPDATA%\diapason\diapason.settings` en Windows, `~/Library/Application Support/diapason/` en macOS y `~/.config/diapason/` en Linux.
+La referencia y el reloj son parámetros del plugin: se guardan con cada proyecto y el host puede automatizarlos. En el host conservan sus nombres en inglés («A4», «Clock correction») para que un proyecto se abra igual en cualquier idioma. Todo lo demás son preferencias de la persona: valen para todas las ventanas de diapason abiertas y se recuerdan entre sesiones. Se guardan en `preferences.settings`, en `%APPDATA%\diapason\` en Windows, `~/Library/Application Support/diapason/` en macOS y `~/.config/diapason/` en Linux; la versión 0.1 las guardaba en `diapason.settings` en la misma carpeta, y la primera vez que se abre una versión posterior las toma de ahí.
 
 ![El panel AJUSTES](img/es/settings.png)
 
