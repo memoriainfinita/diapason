@@ -51,6 +51,8 @@ public:
     // How far up to move text centred in a box so that the middle of its capitals, not of the
     // font's whole line, falls on the box's middle.
     static float capitalsLift (const juce::Font&);
+    // The text in capitals, accented letters included.
+    static juce::String capitals (const juce::String&);
 
     // The panel's finish: black vinyl with a fine crinkle, lit from the upper left (lit only).
     void drawPanelTexture (juce::Graphics&, juce::Rectangle<int> bounds) const;
@@ -59,7 +61,8 @@ public:
                           juce::Colour) const;
 
     // A group the way instrument panels draw them: a frame engraved in the panel (lit) or a thin
-    // rectangle (flat), its top line stopping on each side of the title.
+    // rectangle (flat), its top line stopping on each side of the title. Titles and legends are
+    // given as written and printed in capitals.
     void drawGroup (juce::Graphics&, juce::Rectangle<float> area, const juce::String& title) const;
     // A line engraved in the panel: dark where the cut falls into shadow, light on the wall below.
     void drawGroove (juce::Graphics&, const juce::Path&) const;
@@ -95,6 +98,12 @@ public:
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float sliderPos, float minPos,
                            float maxPos, juce::Slider::SliderStyle, juce::Slider&) override;
     juce::Label* createSliderTextBox (juce::Slider&) override;
+    // A list to choose from (the language): a display window with the choice in it.
+    void drawComboBox (juce::Graphics&, int width, int height, bool down, int buttonX, int buttonY, int buttonW,
+                       int buttonH, juce::ComboBox&) override;
+    juce::Font getComboBoxFont (juce::ComboBox&) override;
+    void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
+    juce::Font getPopupMenuFont() override;
     void drawLabel (juce::Graphics&, juce::Label&) override;
     void drawFocusOutline (juce::Graphics&, juce::Rectangle<float> area) const;
     // A tile of the cloud in smoked glass, to fill with as a tiled image.

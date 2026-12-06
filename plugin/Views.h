@@ -36,7 +36,7 @@ struct ArcModel
     bool far = false;           // more than 10 c out: both arrows
     float diamond = 0.0f;       // how lit the in-tune diamond is, 0..1, faded by the editor
     double needleDeg = 0.0;     // smoothed, signed, from the top
-    double a4 = 440.0;
+    juce::String reference;     // "A4 = 440.0 Hz", under the disc
     diapason::StrobeState strobe;
     int speed = 1;
     bool reduceMotion = false;
@@ -152,6 +152,12 @@ public:
     };
 
     GroupPanel (PanelLook& l, const juce::String& t) : look (l), title (t) { setTitle (t); }
+    void setGroupTitle (const juce::String& t)
+    {
+        title = t;
+        setTitle (t);
+        repaint();
+    }
     void setLegends (std::vector<Legend> l) { legends = std::move (l); repaint(); }
     void paint (juce::Graphics& g) override
     {
@@ -235,9 +241,14 @@ public:
     enum class Symbol { partials, measurement, settings };
     SymbolKey (PanelLook& l, Symbol sym, const juce::String& name) : look (l), symbol (sym)
     {
+        setLabel (name);
+        setClickingTogglesState (true);
+    }
+    void setLabel (const juce::String& name)
+    {
         setButtonText (name);
         setTitle (name);
-        setClickingTogglesState (true);
+        setTooltip (name);
     }
     void paintButton (juce::Graphics&, bool highlighted, bool down) override;
 

@@ -6,7 +6,7 @@ diapason is a free and open-source precision strobe tuner for any instrument, as
 
 The plugin does not touch the audio: it passes it through unchanged.
 
-![Lit theme with the three panels open](img/panels.png)
+![Lit theme with PARTIALS and MEASUREMENT open: a piano C3, with its inharmonicity](img/panels.png)
 
 ## Installation
 
@@ -36,7 +36,7 @@ The standalone application takes its audio from the input chosen in its audio se
 
 ### The note
 
-Inside the arc, in large type, the note name with its octave (A4, C#3); below it, the deviation in cents (`-3.0 c`). With no signal, a dash and "No note". The note is held for half a second after it stops sounding.
+Inside the arc, in large type, the note name with its octave (A4, C#3; La3, Do#2 in solfège); below it, the deviation in cents (`-3.0 c`). With no signal, a dash and "No note". The note is held for half a second after it stops sounding.
 
 ![An F#4 0.9 cents sharp, within the tolerance: the rings almost still and the diamond lit](img/arc.png)
 
@@ -104,6 +104,12 @@ With vibrato, the note measured is the centre pitch, which is the one the player
 | THEME | Appearance | Dark, Light or Lit |
 | DISC LIGHT | Colour of the disc light | Warm white, Amber, Green, Ice blue, Red |
 | METER | Dial of the arc, Lit only | Cream, Disc or Glass |
+| NOTE NAMES | How notes are named: letters (C D E), solfège (Do Re Mi) or German (C D H, with B for A♯ and sharps as Cis, Dis) | By default, as the language names them |
+| LANGUAGE | Language of the panel and of what the screen reader says | System (the system's language, if diapason has it; English if not), English or Español |
+
+In solfège, octaves are numbered as in Spain, France and Italy: the A at 440 Hz is La3, the one letters call A4. The reference's legend follows the naming (A4, La3).
+
+Numbers use the language's decimal separator; a field takes either a point or a comma when a value is typed.
 
 The numeric fields (A4, CLOCK, IN TUNE WITHIN) are changed by dragging up or down (with Shift, in fine steps), with the mouse wheel, with the arrow keys, or by double-clicking to type the value.
 
@@ -126,10 +132,11 @@ Lit imitates a physical device: wrinkle paint, glass indicator lamps, keys that 
 - Every control can be reached with Tab, in the same order in which it is read.
 - Focus is only shown when moving with the keyboard; a click does not leave it shown.
 - Every control has a name for the screen reader, and toggles report whether they are on.
-- The readouts are accessible text:
-  - **Tuning**: the note and its state, for example "B1 flat 3.0 cents", "A4 in tune" or "A4 uncertain".
+- The readouts are accessible text, in the panel's language:
+  - **Tuning**: the note and its state, for example "B 1, flat 3.0 cents", "A 4 in tune" or "A 4 uncertain". Sharps are said as a word: "F sharp 4".
   - **Status**: "No samples dropped" or the total of samples dropped.
   - **Partials** and **Measurement**, with the contents of their panels when open.
+- On Windows, each change of the tuning is announced as it happens, in the screen reader's own voice. NVDA says these announcements while its focus is in the audio software that hosts diapason (or in the standalone application), as it does for any application: with the focus in another program, it keeps quiet.
 
 ## Tips
 

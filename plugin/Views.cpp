@@ -304,7 +304,7 @@ void ArcView::paint (juce::Graphics& g)
             g.drawText (text, area, juce::Justification::centred, false);
         };
         figure (model.hasNote ? model.note : juce::String (juce::CharPointer_UTF8 ("\xe2\x80\x94")), r0 * 0.72f, cy - r0 + r0 * 0.37f);
-        figure (model.hasNote ? model.cents : juce::String ("No note"), r0 * 0.32f, cy - r0 + r0 * 0.80f);
+        figure (model.hasNote ? model.cents : TRANS ("No note"), r0 * 0.32f, cy - r0 + r0 * 0.80f);
     }
 
     paintScale (g, cx, cy, radius);
@@ -315,9 +315,7 @@ void ArcView::paint (juce::Graphics& g)
     const float underY = cy + kUnderGap * s;
     g.setFont (look.labelFont (11.5f));
     g.setColour (pal.text);
-    const double a4 = model.a4;
-    const int dec = std::abs (a4 * 10.0 - std::round (a4 * 10.0)) > 1e-6 ? 2 : 1;
-    g.drawText ("A4 = " + juce::String (a4, dec) + " Hz", juce::Rectangle<float> (cx - radius, underY - 8.0f * s, radius, 16.0f * s),
+    g.drawText (model.reference, juce::Rectangle<float> (cx - radius, underY - 8.0f * s, radius, 16.0f * s),
                 juce::Justification::centredLeft, false);
     for (int k = 0; k < diapason::kStrobeBands; ++k)
     {
@@ -657,7 +655,8 @@ void StatusView::paint (juce::Graphics& g)
     const float unit = s * 1.2f * 6.0f / 11.0f;             // the jewel's drawing unit: a 7.2 lens
     const float half = 11.0f * unit * 1.3f;                 // to the corners of its nut
     const auto font = look.legendFont();
-    const float nameW = juce::GlyphArrangement::getStringWidth (font, "DROP");
+    const auto name = PanelLook::capitals (TRANS ("Drop"));
+    const float nameW = juce::GlyphArrangement::getStringWidth (font, name);
     const float blockW = std::max (nameW, 2.0f * half);
     const float above = kKeysMiddle * s - half;
     const juce::Point<float> c (above + blockW * 0.5f, kKeysMiddle * s);
@@ -668,7 +667,7 @@ void StatusView::paint (juce::Graphics& g)
         look.drawLamp (g, c, 6.0f * s, dropped, red);
     g.setFont (font);
     g.setColour (pal.text);
-    g.drawText ("DROP", juce::Rectangle<float> (blockW + 20.0f * s, 18.0f * s).withCentre ({ c.x, c.y + half + 7.0f * s - PanelLook::capitalsLift (font) }),
+    g.drawText (name, juce::Rectangle<float> (blockW + 20.0f * s, 18.0f * s).withCentre ({ c.x, c.y + half + 7.0f * s - PanelLook::capitalsLift (font) }),
                 juce::Justification::centred, false);
 }
 
@@ -680,7 +679,7 @@ void PartialsView::paint (juce::Graphics& g)
     const float s = look.scale();
     auto area = getLocalBounds().toFloat().reduced (PanelLook::kGroupInset * s, 0.0f).withTrimmedTop (12.0f * s)
                     .withTrimmedBottom (8.0f * s);
-    look.drawGroup (g, area, "PARTIALS");
+    look.drawGroup (g, area, TRANS ("Partials"));
     auto inner = area.reduced (PanelLook::kContentInset * s, PanelLook::kGroupPadding * s).withTrimmedTop (7.0f * s);
     if (pal.lit)
         look.drawDisplayWindow (g, inner);
@@ -715,7 +714,7 @@ void MeasurementView::paint (juce::Graphics& g)
     const float s = look.scale();
     auto area = getLocalBounds().toFloat().reduced (PanelLook::kGroupInset * s, 0.0f).withTrimmedTop (12.0f * s);
     const auto top = area.removeFromTop (188.0f * s);
-    look.drawGroup (g, top, "MEASUREMENT");
+    look.drawGroup (g, top, TRANS ("Measurement"));
     // each window sits 6 + 2 inside its cell: the cells start that much short of the content inset
     const auto cellsArea = top.reduced ((PanelLook::kContentInset - 8.0f) * s, 12.0f * s).withTrimmedTop (2.0f * s);
     const float cw = cellsArea.getWidth() * 0.5f, ch = cellsArea.getHeight() / 3.0f;

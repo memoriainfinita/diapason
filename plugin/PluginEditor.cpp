@@ -11,7 +11,7 @@ namespace
 {
 constexpr float kBaseWidth = 560.0f;
 constexpr float kMinWidth = 380.0f, kMaxWidth = 1400.0f; // the device's width, scaled
-constexpr float kSettingsH = 212.0f;
+constexpr float kSettingsH = 270.0f;
 constexpr float kKeySize = 32.0f;  // the square keys in the panel's top right corner
 // the meter face keys, left to right, and the face each one picks
 constexpr Preferences::MeterFace kFaceKeys[] { Preferences::MeterFace::cream, Preferences::MeterFace::disc,
@@ -27,27 +27,22 @@ constexpr double kLampHoldMs = 750.0;
 constexpr double kDiamondNear = 0.45;   // the diamond's light at the tolerance's edge, not yet in tune
 constexpr double kDiamondFollow = 0.2;  // per tick: about 80 ms to close most of the way
 
-const char* const kNoteNames[] { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-
-juce::String noteName (int midi)
-{
-    const int pc = ((midi % 12) + 12) % 12;
-    return juce::String (kNoteNames[pc]) + juce::String (midi / 12 - 1);
-}
+namespace lang = diapason::lang;
 
 const juce::String kMinus = juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92"));
 const juce::String kPlusMinus = juce::String (juce::CharPointer_UTF8 ("\xc2\xb1"));
 
-// juce::String (double, 0) means "as many decimals as needed", not none
+// a number in the current language's notation
 juce::String fixed (double v, int decimals)
 {
-    return decimals <= 0 ? juce::String (juce::roundToInt (v)) : juce::String (v, decimals);
+    return lang::number (v, decimals);
 }
 
 juce::String signedText (double v, int decimals)
 {
     const auto body = fixed (std::abs (v), decimals);
-    if (body.getDoubleValue() == 0.0)
+    // no sign on a value that shows as zero
+    if (std::round (std::abs (v) * std::pow (10.0, std::max (0, decimals))) == 0.0)
         return body;
     return (v < 0.0 ? kMinus : juce::String ("+")) + body;
 }
@@ -65,11 +60,19 @@ juce::String sdText (double sigma, int decimals)
 {
     const double step = std::pow (10.0, -decimals);
     if (sigma < 0.5 * step)
-        return "< " + juce::String (step, decimals);
-    return kPlusMinus + " " + juce::String (sigma, decimals);
+        return "< " + fixed (step, decimals);
+    return kPlusMinus + " " + fixed (sigma, decimals);
 }
 
+// the English is the key to every translation (plugin/lang)
 const char* const kDiscNames[] { "Warm white", "Amber", "Green", "Ice blue", "Red" };
+const char* const kThemes[] { "Dark", "Light", "Lit" };
+const char* const kFaces[] { "Cream", "Disc", "Glass" };
+const char* const kSpeeds[] { "100 %", "200 %", "400 %" };
+// the note naming keys: their legends, and their names for the tooltip and the screen reader
+const char* const kNamingKeys[] { "C", "Do", "H" };
+const char* const kNamingNames[] { "Letters: C D E", "Solfege: Do Re Mi", "German: C D H" };
+constexpr int kSystemLanguageId = 1; // the language list's first item; each language is its index + 2
 } // namespace
 
 bool DiapasonEditor::LampLatch::update (bool newFrame, bool detected, double nowMs)
@@ -98,10 +101,7 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
     setFocusContainerType (FocusContainerType::keyboardFocusContainer);
     setTitle ("diapason");
 
-    arc.setTitle ("Tuning");
-    status.setTitle ("Status");
-    partials.setTitle ("Partials");
-    measurement.setTitle ("Measurement");
+    // the texts are set by retranslate(), when the preferences are first applied
     // DROP lies over the arc, in its free top left corner
     for (auto* c : std::initializer_list<juce::Component*> { &arc, &status, &partials, &measurement, &settings })
         addAndMakeVisible (*c);
@@ -117,33 +117,22 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
     a4.setDragResolution (0.1);          // Hz per pixel
     clock.setDragResolution (1.0);       // ppm per pixel
     tolerance.setDragResolution (0.025); // cents per pixel
-    a4.setTitle ("A4 reference");
-    a4.setTooltip ("Reference pitch. Drag up or down (Shift for fine steps), use the arrow keys, or double-click to type");
-    a4.textFromValueFunction = [] (double v) { return juce::String (v, 2) + " Hz"; };
-    a4.valueFromTextFunction = [] (const juce::String& t) { return t.getDoubleValue(); };
-    clock.setTitle ("Clock correction");
-    clock.setTooltip ("Measured error of the audio interface's clock; every reading is corrected by it");
+    // either decimal separator is taken when typing, whatever the language shows
+    a4.textFromValueFunction = [] (double v) { return fixed (v, 2) + " Hz"; };
+    a4.valueFromTextFunction = [] (const juce::String& t) { return lang::parse (t); };
     clock.textFromValueFunction = [] (double v) {
         const bool whole = std::abs (v - std::round (v)) < 1e-6;
         return signedText (v, whole ? 0 : 2) + " ppm";
     };
-    clock.valueFromTextFunction = [] (const juce::String& t) { return t.replace (kMinus, "-").getDoubleValue(); };
-    tolerance.setTitle ("In tune within");
-    tolerance.setTooltip ("Deviation, in cents, accepted as in tune");
+    clock.valueFromTextFunction = [] (const juce::String& t) { return lang::parse (t); };
     tolerance.setRange (0.1, 10.0, 0.1);
-    tolerance.textFromValueFunction = [] (double v) { return juce::String (v, 1) + " c"; };
-    tolerance.valueFromTextFunction = [] (const juce::String& t) { return t.getDoubleValue(); };
+    tolerance.textFromValueFunction = [] (double v) { return fixed (v, 1) + " c"; };
+    tolerance.valueFromTextFunction = [] (const juce::String& t) { return lang::parse (t); };
     tolerance.onValueChange = [this] { prefs->setTolerance (tolerance.getValue()); };
-    for (auto* sl : { &a4, &clock, &tolerance })
-        sl->updateText();
 
-    const char* speeds[] { "100 %", "200 %", "400 %" };
-    const char* themes[] { "Dark", "Light", "Lit" };
     for (int k = 0; k < 3; ++k)
     {
         auto& sb = speedButtons[static_cast<size_t> (k)];
-        sb.setButtonText (speeds[k]);
-        sb.setTitle (juce::String ("Strobe speed ") + speeds[k]);
         sb.setClickingTogglesState (true);
         sb.setRadioGroupId (1);
         sb.onClick = [this, k] {
@@ -153,8 +142,6 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
         settings.addAndMakeVisible (sb);
 
         auto& tb = themeButtons[static_cast<size_t> (k)];
-        tb.setButtonText (themes[k]);
-        tb.setTitle (juce::String ("Theme ") + themes[k]);
         tb.setClickingTogglesState (true);
         tb.setRadioGroupId (2);
         tb.onClick = [this, k] {
@@ -163,12 +150,9 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
         };
         settings.addAndMakeVisible (tb);
     }
-    const char* faces[] { "Cream", "Disc", "Glass" };
     for (int k = 0; k < 3; ++k)
     {
         auto& fb = faceButtons[static_cast<size_t> (k)];
-        fb.setButtonText (faces[k]);
-        fb.setTitle (juce::String ("Meter face ") + faces[k]);
         fb.setClickingTogglesState (true);
         fb.setRadioGroupId (4);
         fb.onClick = [this, k] {
@@ -177,17 +161,14 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
         };
         settings.addChildComponent (fb);
     }
-    reduceMotion.setTitle ("Reduce motion");
     reduceMotion.setClickingTogglesState (true);
-    reduceMotion.setTooltip ("Keep the strobe still; brightness still shows how reliable each partial is");
     reduceMotion.onClick = [this] { prefs->setReduceMotion (reduceMotion.getToggleState()); };
     settings.addAndMakeVisible (reduceMotion);
     for (int k = 0; k < 5; ++k)
     {
-        auto b = std::make_unique<ColourLampButton> (juce::String ("Disc light ") + kDiscNames[k],
-                                                     Palette::discColour (static_cast<Preferences::DiscLight> (k)), look);
+        auto b = std::make_unique<ColourLampButton> (kDiscNames[k], Palette::discColour (static_cast<Preferences::DiscLight> (k)),
+                                                     look);
         b->setRadioGroupId (3);
-        b->setTooltip (kDiscNames[k]);
         b->onClick = [this, k] {
             if (discButtons[static_cast<size_t> (k)]->getToggleState())
                 prefs->setDiscLight (static_cast<Preferences::DiscLight> (k));
@@ -195,11 +176,32 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
         settings.addAndMakeVisible (*b);
         discButtons.push_back (std::move (b));
     }
+    // how notes are named, and the language: how the panel reads
+    for (int k = 0; k < 3; ++k)
+    {
+        auto& nb = namingButtons[static_cast<size_t> (k)];
+        nb.setClickingTogglesState (true);
+        nb.setRadioGroupId (5);
+        nb.onClick = [this, k] {
+            if (namingButtons[static_cast<size_t> (k)].getToggleState())
+                prefs->setNoteNaming (k);
+        };
+        settings.addAndMakeVisible (nb);
+    }
+    language.onChange = [this] {
+        const int id = language.getSelectedId();
+        const auto& list = lang::available();
+        if (id == kSystemLanguageId)
+            prefs->setLanguage ("system");
+        else if (id >= 2 && id - 2 < static_cast<int> (list.size()))
+        {
+            const auto& code = list[static_cast<size_t> (id - 2)].code;
+            prefs->setLanguage (code.isEmpty() ? juce::String ("en") : code);
+        }
+    };
+    settings.addAndMakeVisible (language);
 
     // --- the keys in the panel's top right corner
-    partialsButton.setTooltip ("Partials");
-    measurementButton.setTooltip ("Measurement");
-    settingsButton.setTooltip ("Settings");
     for (auto* b : { &partialsButton, &measurementButton, &settingsButton })
         addAndMakeVisible (*b);
     // A click on a key presses it; it does not leave a focus mark on it. The keyboard still
@@ -207,10 +209,12 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
     for (auto* c : std::initializer_list<juce::Component*> { &partialsButton, &measurementButton, &settingsButton, &reduceMotion,
                                                              &speedButtons[0], &speedButtons[1], &speedButtons[2],
                                                              &themeButtons[0], &themeButtons[1], &themeButtons[2],
-                                                             &faceButtons[0], &faceButtons[1], &faceButtons[2] })
+                                                             &faceButtons[0], &faceButtons[1], &faceButtons[2],
+                                                             &namingButtons[0], &namingButtons[1], &namingButtons[2] })
         c->setMouseClickGrabsKeyboardFocus (false);
     for (auto& b : discButtons)
         b->setMouseClickGrabsKeyboardFocus (false);
+    language.setMouseClickGrabsKeyboardFocus (false);
 
     partialsButton.onClick = [this] { prefs->setShowPartials (partialsButton.getToggleState()); };
     measurementButton.onClick = [this] { prefs->setShowMeasurement (measurementButton.getToggleState()); };
@@ -282,6 +286,19 @@ void DiapasonEditor::applyPreferences()
     const bool lookChanged = !applied || theme != appliedTheme || prefs->discLight() != appliedDisc;
     const bool layoutChanged = !applied || partials.isVisible() != prefs->showPartials()
                                || measurement.isVisible() != prefs->showMeasurement() || settings.isVisible() != prefs->showSettings();
+
+    // the language and the note naming; another instance may already have applied the language
+    const auto languagePref = prefs->language();
+    bool textChanged = !applied || languagePref != appliedLanguage;
+    if (textChanged)
+    {
+        appliedLanguage = languagePref;
+        lang::apply (languagePref == "system" ? lang::systemLanguage() : languagePref == "en" ? juce::String() : languagePref);
+    }
+    const int namingPref = prefs->noteNaming();
+    const auto newNaming = namingPref < 0 ? lang::defaultNaming() : static_cast<lang::Naming> (namingPref);
+    textChanged = textChanged || newNaming != naming;
+    naming = newNaming;
     applied = true;
     appliedTheme = theme;
     appliedDisc = prefs->discLight();
@@ -310,19 +327,87 @@ void DiapasonEditor::applyPreferences()
     }
     arc.setFace (face);
     tolerance.setValue (prefs->tolerance(), juce::dontSendNotification);
+    for (int k = 0; k < 3; ++k)
+        namingButtons[static_cast<size_t> (k)].setToggleState (k == static_cast<int> (naming), juce::dontSendNotification);
 
     partials.setVisible (prefs->showPartials());
     measurement.setVisible (prefs->showMeasurement());
     settings.setVisible (prefs->showSettings());
 
+    if (textChanged)
+        retranslate();
     if (lookChanged)
         sendLookAndFeelChange();
     if (layoutChanged || lookChanged)
-    {
         updateSize();
+    if (layoutChanged || lookChanged || textChanged)
         resized();
-    }
     repaint();
+}
+
+void DiapasonEditor::retranslate()
+{
+    arc.setTitle (TRANS ("Tuning"));
+    status.setTitle (TRANS ("Status"));
+    partials.setTitle (TRANS ("Partials"));
+    measurement.setTitle (TRANS ("Measurement"));
+    settings.setGroupTitle (TRANS ("Settings"));
+    partialsButton.setLabel (TRANS ("Partials"));
+    measurementButton.setLabel (TRANS ("Measurement"));
+    settingsButton.setLabel (TRANS ("Settings"));
+
+    a4.setTitle (TRANS ("%1 reference").replace ("%1", lang::noteName (69, naming)));
+    a4.setTooltip (TRANS ("Reference pitch. Drag up or down (Shift for fine steps), use the arrow keys, or double-click to type"));
+    clock.setTitle (TRANS ("Clock correction"));
+    clock.setTooltip (TRANS ("Measured error of the audio interface's clock; every reading is corrected by it"));
+    tolerance.setTitle (TRANS ("In tune within"));
+    tolerance.setTooltip (TRANS ("Deviation, in cents, accepted as in tune"));
+    for (auto* sl : { &a4, &clock, &tolerance })
+        sl->updateText();
+
+    for (int k = 0; k < 3; ++k)
+    {
+        const auto i = static_cast<size_t> (k);
+        speedButtons[i].setButtonText (TRANS (kSpeeds[k]));
+        speedButtons[i].setTitle (TRANS ("Strobe speed %1").replace ("%1", TRANS (kSpeeds[k])));
+        themeButtons[i].setButtonText (TRANS (kThemes[k]));
+        themeButtons[i].setTitle (TRANS ("Theme %1").replace ("%1", TRANS (kThemes[k])));
+        faceButtons[i].setButtonText (TRANS (kFaces[k]));
+        faceButtons[i].setTitle (TRANS ("Meter face %1").replace ("%1", TRANS (kFaces[k])));
+        namingButtons[i].setButtonText (kNamingKeys[k]);
+        namingButtons[i].setTitle (TRANS ("Note names %1").replace ("%1", TRANS (kNamingNames[k])));
+        namingButtons[i].setTooltip (TRANS (kNamingNames[k]));
+    }
+    reduceMotion.setButtonText (TRANS ("ON"));
+    reduceMotion.setTitle (TRANS ("Reduce motion"));
+    reduceMotion.setTooltip (TRANS ("Keep the strobe still; brightness still shows how reliable each partial is"));
+    for (size_t k = 0; k < discButtons.size(); ++k)
+    {
+        discButtons[k]->setTitle (TRANS ("Disc light %1").replace ("%1", TRANS (kDiscNames[k])));
+        discButtons[k]->setTooltip (TRANS (kDiscNames[k]));
+    }
+
+    // the language list: the system's first, then each language in its own name
+    language.clear (juce::dontSendNotification);
+    const auto& list = lang::available();
+    const auto system = lang::systemLanguage();
+    juce::String systemName;
+    for (const auto& l : list)
+        if (l.code == system)
+            systemName = l.name;
+    language.addItem (TRANS ("System (%1)").replace ("%1", systemName), kSystemLanguageId);
+    for (size_t k = 0; k < list.size(); ++k)
+        language.addItem (list[k].name, static_cast<int> (k) + 2);
+    int selected = kSystemLanguageId;
+    if (appliedLanguage != "system")
+        for (size_t k = 0; k < list.size(); ++k)
+            if (list[k].code == (appliedLanguage == "en" ? juce::String() : appliedLanguage))
+                selected = static_cast<int> (k) + 2;
+    language.setSelectedId (selected, juce::dontSendNotification);
+    language.setTitle (TRANS ("Language"));
+    language.setTooltip (TRANS ("Language of the panel and of what the screen reader says"));
+
+    updateTuning();
 }
 
 void DiapasonEditor::paint (juce::Graphics& g)
@@ -375,7 +460,7 @@ void DiapasonEditor::resized()
 
         const float fw = 150.0f * s, fgap = (x1 - x0 - 3.0f * fw) * 0.5f;
         juce::Slider* fields[] { &a4, &clock, &tolerance };
-        const char* names[] { "A4", "CLOCK", "IN TUNE WITHIN" };
+        const juce::String names[] { lang::noteName (69, naming), TRANS ("Clock"), TRANS ("In tune within") };
         for (int k = 0; k < 3; ++k)
         {
             const float x = x0 + static_cast<float> (k) * (fw + fgap);
@@ -396,8 +481,8 @@ void DiapasonEditor::resized()
         }
         for (int k = 1; k < 3; ++k)
             faceButtons[static_cast<size_t> (k)].setLeftMargin (overlap * 0.5f);
-        legends.push_back ({ x0, bw, 87.0f * s, "STROBE SPEED", true });
-        legends.push_back ({ x1 - bw, bw, 87.0f * s, "THEME", true });
+        legends.push_back ({ x0, bw, 87.0f * s, TRANS ("Strobe speed"), true });
+        legends.push_back ({ x1 - bw, bw, 87.0f * s, TRANS ("Theme"), true });
         for (int k = 0; k < 3; ++k)
         {
             const float dx = static_cast<float> (k) * step;
@@ -405,7 +490,7 @@ void DiapasonEditor::resized()
             place (themeButtons[static_cast<size_t> (k)], { x1 - bw + dx, ky, kw, kh });
         }
         const float mw = 76.0f * s;
-        legends.push_back ({ w * 0.5f - mw * 0.5f - 14.0f * s, mw + 28.0f * s, 87.0f * s, "REDUCE MOTION", true });
+        legends.push_back ({ w * 0.5f - mw * 0.5f - 14.0f * s, mw + 28.0f * s, 87.0f * s, TRANS ("Reduce motion"), true });
         place (reduceMotion, { w * 0.5f - mw * 0.5f, ky, mw, kh });
 
         // the disc light's jewels across the middle; in the lit theme they move under the strobe
@@ -414,15 +499,27 @@ void DiapasonEditor::resized()
         // (in the lit theme the jewels close up so the group is as wide as the bank above it)
         const float jstep = lit ? (bw - 32.0f * s) / 4.0f : 44.0f * s, jw = 4.0f * jstep;
         const float jx = lit ? x0 + 16.0f * s : w * 0.5f - jw * 0.5f; // the first jewel's centre
-        legends.push_back ({ jx - 16.0f * s, jw + 32.0f * s, 146.0f * s, "DISC LIGHT", true });
+        legends.push_back ({ jx - 16.0f * s, jw + 32.0f * s, 146.0f * s, TRANS ("Disc light"), true });
         for (size_t k = 0; k < discButtons.size(); ++k)
             place (*discButtons[k], juce::Rectangle<float> (jstep, jstep).withCentre ({ jx + static_cast<float> (k) * jstep, 170.0f * s }));
         if (lit)
         {
-            legends.push_back ({ x1 - bw, bw, 146.0f * s, "METER", true });
+            legends.push_back ({ x1 - bw, bw, 146.0f * s, TRANS ("Meter"), true });
             for (int k = 0; k < 3; ++k)
                 place (faceButtons[static_cast<size_t> (k)], { x1 - bw + static_cast<float> (k) * step, 155.0f * s, kw, kh });
         }
+
+        // how the panel reads: the note names in a bank under the strobe speed, the language in a
+        // window under the theme
+        const float ny = 213.0f * s;
+        for (int k = 1; k < 3; ++k)
+            namingButtons[static_cast<size_t> (k)].setLeftMargin (overlap * 0.5f);
+        legends.push_back ({ x0, bw, 204.0f * s, TRANS ("Note names"), true });
+        for (int k = 0; k < 3; ++k)
+            place (namingButtons[static_cast<size_t> (k)], { x0 + static_cast<float> (k) * step, ny, kw, kh });
+        legends.push_back ({ x1 - bw, bw, 204.0f * s, TRANS ("Language"), false });
+        // the window 2 inside its bounds, as tall as the value fields'
+        place (language, juce::Rectangle<float> (x1 - bw, ny + 3.0f * s, bw, 26.0f * s).expanded (2.0f * s));
         settings.setLegends (std::move (legends));
     }
 }
@@ -497,21 +594,24 @@ void DiapasonEditor::updateTuning()
 
     ArcModel m;
     m.hasNote = hasNote;
-    m.note = noteName (r.midi);
+    m.note = lang::noteName (r.midi, naming);
     m.cents = signedText (r.cents, 1) + " c";
     m.state = state;
     m.far = far;
     m.diamond = static_cast<float> (diamond);
     m.needleDeg = needle;
-    m.a4 = a4Hz;
+    {
+        const int dec = std::abs (a4Hz * 10.0 - std::round (a4Hz * 10.0)) > 1e-6 ? 2 : 1;
+        m.reference = lang::noteName (69, naming) + " = " + fixed (a4Hz, dec) + " Hz";
+    }
     m.strobe = strobe;
     m.speed = prefs->strobeSpeed();
     m.reduceMotion = prefs->reduceMotion();
     arc.setModel (m);
 
     status.setDropped (droppedLit);
-    status.setAccessibleText (droppedLit ? "Samples dropped: " + juce::String (static_cast<juce::int64> (lastDropped))
-                                             : juce::String ("No samples dropped"));
+    status.setAccessibleText (droppedLit ? TRANS ("Samples dropped: %1").replace ("%1", juce::String (static_cast<juce::int64> (lastDropped)))
+                                         : TRANS ("No samples dropped"));
 
     // partials, against n times the equal-tempered note
     const double fRef = a4Hz * std::pow (2.0, (r.midi - 69) / 12.0);
@@ -536,26 +636,29 @@ void DiapasonEditor::updateTuning()
             row.level = signedText (p.level_db, 0) + " dB";
             const auto& band = strobe.bands[static_cast<size_t> (n - 1)];
             row.bright = strobe.active ? static_cast<float> (juce::jlimit (0.0, 1.0, (0.4 - band.phase_sd) / 0.24)) : 0.0f;
-            partialsText << "Partial " << n << ": " << row.cents << " " << row.sd << ", " << row.level << ". ";
+            partialsText << TRANS ("Partial %1").replace ("%1", juce::String (n)) << ": " << row.cents << " " << row.sd
+                         << ", " << row.level << ". ";
         }
     }
     partials.setRows (rows);
-    partials.setAccessibleText (partialsText.isEmpty() ? juce::String ("No partials") : partialsText);
+    partials.setAccessibleText (partialsText.isEmpty() ? TRANS ("No partials") : partialsText);
 
-    std::array<Cell, 6> cells { Cell { "FREQUENCY", {} }, Cell { "INHARMONICITY", {} }, Cell { "AGE", {} },
-                                Cell { "PERIODICITY", {} }, Cell { "VIBRATO", {} }, Cell { "DRIFT", {} } };
+    // the labels as written: the view prints them in capitals, the screen reader reads them as they are
+    std::array<Cell, 6> cells { Cell { TRANS ("Frequency"), {} }, Cell { TRANS ("Inharmonicity"), {} },
+                                Cell { TRANS ("Age"), {} }, Cell { TRANS ("Periodicity"), {} },
+                                Cell { TRANS ("Vibrato"), {} }, Cell { TRANS ("Drift"), {} } };
     if (hasNote)
     {
         const double sigmaHz = r.f0_hz * (std::pow (2.0, r.uncertainty_cents / 1200.0) - 1.0);
         const int dec = decimalsFor (sigmaHz, 1, 6);
-        cells[0].value = juce::String (r.f0_hz, dec) + " Hz " + sdText (sigmaHz, dec);
+        cells[0].value = fixed (r.f0_hz, dec) + " Hz " + sdText (sigmaHz, dec);
         if (r.has_b) // no "-0.000000" for a harmonic sound
-            cells[1].value = "B " + juce::String (std::abs (r.inharmonicity_b) < 5e-7 ? 0.0 : r.inharmonicity_b, 6);
+            cells[1].value = "B " + fixed (std::abs (r.inharmonicity_b) < 5e-7 ? 0.0 : r.inharmonicity_b, 6);
         cells[2].value = fixed (r.age_s * 1000.0, 0) + " ms";
         if (r.confidence >= 0.0)
-            cells[3].value = juce::String (r.confidence, 2);
+            cells[3].value = fixed (r.confidence, 2);
         if (vibratoLamp.on())
-            cells[4].value = juce::String (vibratoRate, 1) + " Hz  " + fixed (vibratoDepth, vibratoDepth >= 10.0 ? 0 : 1) + " c";
+            cells[4].value = fixed (vibratoRate, 1) + " Hz  " + fixed (vibratoDepth, vibratoDepth >= 10.0 ? 0 : 1) + " c";
         if (driftLamp.on())
             cells[5].value = signedText (driftShown, 1) + " c/s";
     }
@@ -563,7 +666,7 @@ void DiapasonEditor::updateTuning()
     juce::String mt;
     for (const auto& c : cells)
         if (c.value.isNotEmpty())
-            mt << c.label.toLowerCase() << " " << c.value << ". ";
+            mt << c.label << " " << c.value << ". ";
     measurement.setAccessibleText (mt);
 
     announce();
@@ -571,35 +674,34 @@ void DiapasonEditor::updateTuning()
 
 void DiapasonEditor::announce()
 {
-    juce::String key, text;
+    // what is said changes with the state and the note; the cents alone do not make it speak again
+    juce::String text;
+    const int midi = hasNote ? frame.note.midi : -1;
     if (!hasNote)
     {
-        key = text = "No note";
+        text = TRANS ("No note");
     }
     else
     {
         const auto& r = frame.note;
-        const auto note = noteName (r.midi);
+        const auto note = lang::spokenNoteName (r.midi, naming);
+        const auto cents = fixed (std::abs (r.cents), 1);
         switch (state)
         {
-            case TuneState::inTune:    key = note + " in tune"; text = key; break;
-            case TuneState::uncertain: key = note + " uncertain"; text = key; break;
-            case TuneState::flat:
-                key = note + " flat";
-                text = key + " " + juce::String (std::abs (r.cents), 1) + " cents";
-                break;
-            case TuneState::sharp:
-                key = note + " sharp";
-                text = key + " " + juce::String (std::abs (r.cents), 1) + " cents";
-                break;
+            case TuneState::inTune:    text = TRANS ("%1 in tune").replace ("%1", note); break;
+            case TuneState::uncertain: text = TRANS ("%1 uncertain").replace ("%1", note); break;
+            // the comma keeps the note's "sharp" apart from the reading's
+            case TuneState::flat:      text = TRANS ("%1, flat %2 cents").replace ("%1", note).replace ("%2", cents); break;
+            case TuneState::sharp:     text = TRANS ("%1, sharp %2 cents").replace ("%1", note).replace ("%2", cents); break;
             case TuneState::none: break;
         }
     }
     arc.setAccessibleText (text);
     const auto now = juce::Time::getMillisecondCounter();
-    if (key == lastAnnounced || now - lastAnnounceMs < 600)
+    if ((state == lastAnnouncedState && midi == lastAnnouncedMidi) || now - lastAnnounceMs < 600)
         return;
-    lastAnnounced = key;
+    lastAnnouncedState = state;
+    lastAnnouncedMidi = midi;
     lastAnnounceMs = now;
    #if JUCE_WINDOWS
     // not postAnnouncement: on Windows it speaks through SAPI (see AnnounceWindows.cpp)

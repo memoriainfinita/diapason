@@ -60,7 +60,7 @@ if(DIAPASON_PLUGIN)
         VST3_CATEGORIES Fx Analyzer
         COPY_PLUGIN_AFTER_BUILD FALSE)
     target_sources(diapason_plugin PRIVATE
-        plugin/PluginProcessor.cpp plugin/PluginEditor.cpp plugin/Look.cpp plugin/Views.cpp)
+        plugin/PluginProcessor.cpp plugin/PluginEditor.cpp plugin/Language.cpp plugin/Look.cpp plugin/Views.cpp)
     if(WIN32)
         # announcements as UI Automation notifications, not JUCE's SAPI voice
         target_sources(diapason_plugin PRIVATE plugin/AnnounceWindows.cpp)
@@ -70,11 +70,16 @@ if(DIAPASON_PLUGIN)
         plugin/fonts/BarlowSemiCondensed-Medium.ttf
         plugin/fonts/BarlowSemiCondensed-SemiBold.ttf
         plugin/fonts/B612Mono-Regular.ttf)
+    # The interface's languages besides English, one file each named by its ISO 639-1 code: a file
+    # added there is a language added (see plugin/Language.h)
+    file(GLOB diapason_languages CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/plugin/lang/*.txt)
+    juce_add_binary_data(diapason_lang NAMESPACE DiapasonLang HEADER_NAME DiapasonLang.h SOURCES ${diapason_languages})
     target_compile_definitions(diapason_plugin PUBLIC
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
     target_link_libraries(diapason_plugin PRIVATE
         diapason_core
         diapason_fonts
+        diapason_lang
         juce::juce_audio_utils
         PUBLIC
         juce::juce_recommended_config_flags

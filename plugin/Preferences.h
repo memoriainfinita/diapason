@@ -51,6 +51,11 @@ public:
     bool showPartials() const { return file->getBoolValue ("show_partials", false); }
     bool showMeasurement() const { return file->getBoolValue ("show_measurement", false); }
     bool showSettings() const { return file->getBoolValue ("show_settings", false); }
+    // The interface language: "system" (the default) follows the system's; else a code from
+    // plugin/lang, "en" for English.
+    juce::String language() const { return file->getValue ("language", "system"); }
+    // How notes are named: -1 (the default) as the language names them, else a lang::Naming.
+    int noteNaming() const { return juce::jlimit (-1, 2, file->getIntValue ("note_names", -1)); }
 
     void setTheme (Theme t) { set ("theme", static_cast<int> (t)); }
     void setDiscLight (DiscLight d) { set ("disc_light", static_cast<int> (d)); }
@@ -61,6 +66,8 @@ public:
     void setShowPartials (bool b) { set ("show_partials", b); }
     void setShowMeasurement (bool b) { set ("show_measurement", b); }
     void setShowSettings (bool b) { set ("show_settings", b); }
+    void setLanguage (const juce::String& code) { set ("language", code); }
+    void setNoteNaming (int n) { set ("note_names", juce::jlimit (-1, 2, n)); }
 
 private:
     void set (const juce::String& key, const juce::var& value)

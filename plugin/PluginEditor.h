@@ -3,6 +3,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "Language.h"
 #include "Look.h"
 #include "PluginProcessor.h"
 #include "Preferences.h"
@@ -25,6 +26,8 @@ private:
     void timerCallback() override;
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     void applyPreferences();
+    // every text on the panel, in the current language and note naming
+    void retranslate();
     void updateSize();
     float baseHeight() const;
     // The device in the window: as large as fits at its own proportions, centred; the panel fills
@@ -43,13 +46,15 @@ private:
     MeasurementView measurement { look };
 
     // settings
-    GroupPanel settings { look, "SETTINGS" };
+    GroupPanel settings { look, "Settings" };
     ValueField a4, clock, tolerance;
     juce::AudioProcessorValueTreeState::SliderAttachment a4Attachment, clockAttachment;
     std::array<BankKey, 3> speedButtons, themeButtons;
     std::array<BankKey, 3> faceButtons; // the lit meter's face: cream, in the disc's light, or glass
     juce::TextButton reduceMotion { "ON" }; // a latching key: it stays in and lit while on
     std::vector<std::unique_ptr<ColourLampButton>> discButtons;
+    std::array<BankKey, 3> namingButtons; // letters, solfège, German, as diapason::lang::Naming
+    juce::ComboBox language;              // System, then English and each embedded language
 
     // the keys in the panel's top right corner
     SymbolKey partialsButton { look, SymbolKey::Symbol::partials, "Partials" },
@@ -61,6 +66,8 @@ private:
     bool applied = false;
     Preferences::Theme appliedTheme {};
     Preferences::DiscLight appliedDisc {};
+    juce::String appliedLanguage; // the preference, "system" included
+    diapason::lang::Naming naming = diapason::lang::Naming::letters; // the naming in use
 
     juce::ComponentBoundsConstrainer constrainer;
     juce::TooltipWindow tooltips { this };
@@ -93,7 +100,10 @@ private:
     LampLatch vibratoLamp, driftLamp;
     double vibratoRate = 0.0, vibratoDepth = 0.0, driftShown = 0.0; // the values shown
 
-    juce::String lastAnnounced { "No note" }; // opening the window says nothing
+    // what was last announced: the state and the note, so opening the window says nothing and a
+    // change of language does not repeat it
+    TuneState lastAnnouncedState = TuneState::none;
+    int lastAnnouncedMidi = -1;
     juce::uint32 lastAnnounceMs = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DiapasonEditor)

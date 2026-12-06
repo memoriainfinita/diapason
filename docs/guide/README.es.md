@@ -6,7 +6,9 @@ diapason es un afinador estroboscópico de precisión para cualquier instrumento
 
 El plugin no toca el audio: lo deja pasar tal cual.
 
-![Tema Lit con los tres paneles abiertos](img/panels.png)
+Las capturas de esta guía muestran la interfaz en español, con las notas en solfeo. El idioma y el nombre de las notas se eligen en AJUSTES.
+
+![Tema Lámpara con PARCIALES y MEDIDA abiertos: un Do2 de piano, con su inarmonicidad](img/es/panels.png)
 
 ## Instalación
 
@@ -29,16 +31,16 @@ La aplicación independiente toma el audio de la entrada que se elija en su vent
 ## La ventana
 
 - **El arco**, en el centro: la nota, la aguja, los anillos estroboscópicos y el rombo de afinado.
-- **DROP**, arriba a la izquierda.
-- **Tres teclas**, arriba a la derecha: PARTIALS, MEASUREMENT y SETTINGS. Cada una abre su panel debajo del arco; la ventana crece o encoge para hacerle sitio.
+- **PÉRDIDA**, arriba a la izquierda.
+- **Tres teclas**, arriba a la derecha: PARCIALES, MEDIDA y AJUSTES. Cada una abre su panel debajo del arco; la ventana crece o encoge para hacerle sitio.
 
 ## El arco
 
 ### La nota
 
-Dentro del arco, en grande, el nombre de la nota con su octava (A4, C#3); debajo, la desviación en cents (`-3.0 c`). Sin señal, una raya y «No note». La nota se mantiene medio segundo después de dejar de sonar.
+Dentro del arco, en grande, el nombre de la nota con su octava (La3, Do#2; A4, C#3 en letras); debajo, la desviación en cents (`-3,0 c`). Sin señal, una raya y «Sin nota». La nota se mantiene medio segundo después de dejar de sonar.
 
-![Un F#4 0,9 cents alto, dentro de la tolerancia: los anillos casi quietos y el rombo encendido](img/arc.png)
+![Un La3 afinado: los anillos quietos y el rombo encendido](img/es/arc.png)
 
 ### La aguja y la escala
 
@@ -54,7 +56,7 @@ Seis anillos, uno por parcial: el 1 (la fundamental) es el más interior y el 6 
 
 ### Bajo el arco
 
-A la izquierda, la referencia (`A4 = 440.0 Hz`). En el centro, las flechas y el rombo:
+A la izquierda, la referencia (`La3 = 440,0 Hz`). En el centro, las flechas y el rombo:
 
 | Lo que se ve | Qué significa |
 |---|---|
@@ -65,74 +67,81 @@ A la izquierda, la referencia (`A4 = 440.0 Hz`). En el centro, las flechas y el 
 
 El rombo empieza a brillar al acercarse a tres veces la tolerancia y solo se enciende del todo cuando está afinado.
 
-![Un F#2 17,5 cents alto: dos flechas a la derecha y los anillos girando](img/sharp.png)
+![Un La3 15 cents alto: dos flechas a la derecha y los anillos girando](img/es/sharp.png)
 
-## DROP
+## PÉRDIDA
 
-Se enciende si el análisis no da abasto y pierde audio, y se queda encendido dos segundos. Con cualquier señal normal no debe encenderse nunca. En los temas Dark y Light es un punto rojo.
+Se enciende si el análisis no da abasto y pierde audio, y se queda encendido dos segundos. Con cualquier señal normal no debe encenderse nunca. En los temas Oscuro y Claro es un punto rojo.
 
-## PARTIALS
+## PARCIALES
 
 Una fila por parcial, del 1 al 6: su desviación en cents frente a n veces la nota temperada, con su incertidumbre (±), y su nivel en dB.
 
-## MEASUREMENT
+## MEDIDA
 
 | Celda | Qué es |
 |---|---|
-| FREQUENCY | Frecuencia del primer parcial, en Hz, con su incertidumbre |
-| INHARMONICITY | Coeficiente de inarmonicidad B, si el sonido lo tiene |
-| AGE | A cuántos milisegundos atrás corresponde la lectura |
-| PERIODICITY | Cuánto se parece la señal a un sonido periódico |
+| FRECUENCIA | Frecuencia del primer parcial, en Hz, con su incertidumbre |
+| INARMONICIDAD | Coeficiente de inarmonicidad B, si el sonido lo tiene |
+| EDAD | A cuántos milisegundos atrás corresponde la lectura |
+| PERIODICIDAD | Cuánto se parece la señal a un sonido periódico |
 | VIBRATO | Frecuencia (Hz) y profundidad (cents) del vibrato, mientras lo hay |
-| DRIFT | Velocidad a la que se mueve la altura (cents por segundo), mientras se mueve |
+| DERIVA | Velocidad a la que se mueve la altura (cents por segundo), mientras se mueve |
 
-VIBRATO y DRIFT solo llevan valor cuando se detectan durante tres cuadros seguidos, y lo mantienen tres cuartos de segundo.
+VIBRATO y DERIVA solo llevan valor cuando se detectan durante tres cuadros seguidos, y lo mantienen tres cuartos de segundo.
 
 Con vibrato, la nota que se mide es la altura central, que es la que afina quien toca.
 
-![MEASUREMENT con vibrato: 4,5 Hz y 13 cents; la nota que se ve es la altura central](img/measurement.png)
+![MEDIDA con vibrato: 5,5 Hz y 30 cents; la nota que se ve es la altura central](img/es/measurement.png)
 
-## SETTINGS
+## AJUSTES
 
 | Ajuste | Qué hace | Valores |
 |---|---|---|
-| A4 | Tono de referencia | 400 a 480 Hz; 440 por defecto |
-| CLOCK | Error medido del reloj de la interfaz de audio, en ppm. Cada lectura se corrige con él | −1000 a +1000; 0 por defecto |
-| IN TUNE WITHIN | Desviación, en cents, que se acepta como afinada | 0,1 a 10; 1,0 por defecto |
-| STROBE SPEED | Velocidad de giro de los anillos | 100, 200 o 400 % |
-| REDUCE MOTION | Los anillos dejan de girar; su brillo sigue diciendo cuánto se puede fiar de cada parcial | Encendido o apagado |
-| THEME | Aspecto | Dark, Light o Lit |
-| DISC LIGHT | Color de la luz del disco | Warm white, Amber, Green, Ice blue, Red |
-| METER | Esfera del arco, solo en Lit | Cream, Disc o Glass |
+| LA3 | Altura de referencia (A4 en letras) | 400 a 480 Hz; 440 por defecto |
+| RELOJ | Error medido del reloj de la interfaz de audio, en ppm. Cada lectura se corrige con él | −1000 a +1000; 0 por defecto |
+| TOLERANCIA | Desviación, en cents, que se da por afinada | 0,1 a 10; 1,0 por defecto |
+| VELOCIDAD | Velocidad de giro de los anillos | 100, 200 o 400 % |
+| SIN MOVIMIENTO | Los anillos dejan de girar; su brillo sigue diciendo cuánto se puede fiar de cada parcial | Encendido o apagado |
+| TEMA | Aspecto | Oscuro, Claro o Lámpara |
+| LUZ DEL DISCO | Color de la luz del disco | Blanco cálido, Ámbar, Verde, Azul hielo, Rojo |
+| ESFERA | Esfera del arco, solo en Lámpara | Crema, Disco o Cristal |
+| NOTAS | Cómo se nombran las notas: letras (C D E), solfeo (Do Re Mi) o alemán (C D H, con B para La# y los sostenidos en -is: Cis, Dis) | Por defecto, como las nombra el idioma: solfeo en español |
+| IDIOMA | Idioma del panel y de lo que dice el lector de pantalla | Sistema (el del sistema, si diapason lo tiene; si no, inglés), English o Español |
 
-Los campos numéricos (A4, CLOCK, IN TUNE WITHIN) se cambian arrastrando arriba o abajo (con Mayúsculas, en pasos finos), con la rueda del ratón, con las flechas del teclado, o con doble clic para escribir el valor.
+En solfeo, las octavas se numeran como en España, Francia e Italia: el La de 440 Hz es La3, el que en letras se llama A4. La leyenda de la referencia sigue al nombre de las notas (LA3, A4).
 
-A4 y CLOCK son parámetros del plugin: se guardan con cada proyecto y el host puede automatizarlos. Todo lo demás son preferencias de la persona: valen para todas las ventanas de diapason abiertas y se recuerdan entre sesiones. Se guardan en `%APPDATA%\diapason\diapason.settings` en Windows, `~/Library/Application Support/diapason/` en macOS y `~/.config/diapason/` en Linux.
+Los números llevan el separador decimal del idioma; al escribir un valor, los campos aceptan coma o punto.
 
-![El panel SETTINGS](img/settings.png)
+Los campos numéricos (LA3, RELOJ, TOLERANCIA) se cambian arrastrando arriba o abajo (con Mayúsculas, en pasos finos), con la rueda del ratón, con las flechas del teclado, o con doble clic para escribir el valor.
+
+La referencia y el reloj son parámetros del plugin: se guardan con cada proyecto y el host puede automatizarlos. En el host conservan sus nombres en inglés («A4», «Clock correction») para que un proyecto se abra igual en cualquier idioma. Todo lo demás son preferencias de la persona: valen para todas las ventanas de diapason abiertas y se recuerdan entre sesiones. Se guardan en `%APPDATA%\diapason\diapason.settings` en Windows, `~/Library/Application Support/diapason/` en macOS y `~/.config/diapason/` en Linux.
+
+![El panel AJUSTES](img/es/settings.png)
 
 ## Temas
 
-| Dark | Light |
+| Oscuro | Claro |
 |---|---|
-| ![Tema Dark](img/dark.png) | ![Tema Light](img/light.png) |
+| ![Tema Oscuro](img/es/dark.png) | ![Tema Claro](img/es/light.png) |
 
-Lit imita un aparato físico: pintura arrugada, pilotos de cristal, teclas que se hunden y visores de cristal ahumado. Su esfera puede ser crema impresa (Cream), del color de la luz del disco (Disc) o de cristal ahumado (Glass).
+Lámpara imita un aparato físico: pintura arrugada, pilotos de cristal, teclas que se hunden y visores de cristal ahumado. Su esfera puede ser crema impresa (Crema), del color de la luz del disco (Disco) o de cristal ahumado (Cristal).
 
-![Esferas Cream, Disc en ámbar, verde y azul, y Glass](img/faces.png)
+![Esferas Crema, Disco en ámbar, verde y azul, y Cristal](img/es/faces.png)
 
 ## Teclado y lector de pantalla
 
 - Todos los controles se alcanzan con Tab, en el mismo orden en que se leen.
 - El foco solo se marca al moverse con el teclado; un clic no lo deja marcado.
 - Cada control tiene nombre para el lector de pantalla, y los conmutadores dicen si están encendidos.
-- Las lecturas son texto accesible:
-  - **Tuning**: la nota y su estado, por ejemplo «B1 flat 3.0 cents», «A4 in tune» o «A4 uncertain».
-  - **Status**: «No samples dropped» o el total de muestras perdidas.
-  - **Partials** y **Measurement**, con el contenido de sus paneles cuando están abiertos.
+- Las lecturas son texto accesible, en el idioma del panel:
+  - **Afinación**: la nota y su estado, por ejemplo «Si 0, bajo, 3,0 cents», «La 3 afinado» o «La 3 sin confirmar». Los sostenidos se dicen con la palabra: «Fa sostenido 3».
+  - **Estado**: «Sin muestras perdidas» o el total de muestras perdidas.
+  - **Parciales** y **Medida**, con el contenido de sus paneles cuando están abiertos.
+- En Windows, cada cambio de la afinación se anuncia en el momento, con la voz del propio lector de pantalla. NVDA dice estos avisos mientras su foco está en el programa de audio que aloja diapason (o en la aplicación independiente), como hace con cualquier aplicación: con el foco en otro programa, calla.
 
 ## Consejos
 
-- Si una grabación o un instrumento sale a menudo con el rombo hueco, la medida es más incierta que la tolerancia: sube IN TUNE WITHIN o mejora la señal: con menos ruido, la incertidumbre baja.
-- Si la referencia de la sala no es 440 Hz, cambia A4: un tono a 442 Hz con A4 = 440 sale a +7,9 cents.
+- Si una grabación o un instrumento sale a menudo con el rombo hueco, la medida es más incierta que la tolerancia: sube TOLERANCIA o mejora la señal: con menos ruido, la incertidumbre baja.
+- Si la referencia de la sala no es 440 Hz, cambia LA3: un tono a 442 Hz con La3 = 440 sale a +7,9 cents.
 - Una nota muy grave tarda algo más en asentarse; una muy aguda tiene menos parciales.

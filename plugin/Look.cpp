@@ -112,6 +112,44 @@ void PanelLook::setPalette (const Palette& p, float scale)
     setColour (juce::TooltipWindow::backgroundColourId, pal.lit ? juce::Colour (0xff2a2a28) : pal.background);
     setColour (juce::TooltipWindow::textColourId, pal.text);
     setColour (juce::TooltipWindow::outlineColourId, pal.frame);
+    setColour (juce::ComboBox::textColourId, pal.displayText);
+    setColour (juce::PopupMenu::backgroundColourId, pal.lit ? juce::Colour (0xff2a2a28) : pal.background);
+    setColour (juce::PopupMenu::textColourId, pal.text);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, pal.accent.withAlpha (pal.lit ? 0.35f : 0.25f));
+    setColour (juce::PopupMenu::highlightedTextColourId, pal.text);
+}
+
+void PanelLook::drawComboBox (juce::Graphics& g, int width, int height, bool, int, int, int, int, juce::ComboBox& box)
+{
+    // a display window that names the choice, with a small mark that says it opens a list
+    const auto window = juce::Rectangle<float> (static_cast<float> (width), static_cast<float> (height)).reduced (2.0f * s);
+    drawDisplayWindow (g, window);
+    const float h = 4.0f * s, cx = window.getRight() - 10.0f * s, cy = window.getCentreY();
+    juce::Path mark;
+    mark.addTriangle (cx - h, cy - h * 0.5f, cx + h, cy - h * 0.5f, cx, cy + h * 0.6f);
+    g.setColour ((pal.lit ? pal.displayText : pal.text).withAlpha (box.isEnabled() ? 0.8f : 0.3f));
+    g.fillPath (mark);
+    if (box.hasKeyboardFocus (false))
+        drawFocusOutline (g, window);
+}
+
+juce::Font PanelLook::getComboBoxFont (juce::ComboBox&)
+{
+    return labelFont (13.0f);
+}
+
+void PanelLook::positionComboBoxText (juce::ComboBox& box, juce::Label& label)
+{
+    const auto b = box.getLocalBounds().reduced (static_cast<int> (std::round (6.0f * s)), 0)
+                       .withTrimmedRight (static_cast<int> (std::round (14.0f * s)));
+    label.setBounds (b);
+    label.setFont (getComboBoxFont (box));
+    label.setJustificationType (juce::Justification::centred);
+}
+
+juce::Font PanelLook::getPopupMenuFont()
+{
+    return labelFont (13.0f);
 }
 
 namespace
@@ -213,6 +251,35 @@ juce::Font PanelLook::noteFont (float size) const
     return juce::Font (juce::FontOptions (semibold).withHeight (size * s));
 }
 
+namespace
+{
+// Figures on a display. In the fixed-width figures every character takes a whole cell, and a
+// decimal comma leaves a gap that reads as a space ("293, 66477"): the figures after a comma move
+// left by half a cell, as the point's narrow shape lets it pass for a narrow one.
+void drawFigures (juce::Graphics& g, const juce::String& text, juce::Rectangle<float> area, juce::Justification just)
+{
+    if (!text.containsChar (','))
+    {
+        g.drawText (text, area, just, false);
+        return;
+    }
+    juce::GlyphArrangement ga;
+    ga.addLineOfText (g.getCurrentFont(), text, 0.0f, 0.0f);
+    const int n = ga.getNumGlyphs();
+    // the comma a quarter of a cell to the left, what follows it half a cell: a cell of half width
+    for (int i = 0; i < n; ++i)
+        if (ga.getGlyph (i).getCharacter() == ',')
+        {
+            const float cell = ga.getGlyph (i).getBounds().getWidth();
+            ga.moveRangeOfGlyphs (i, 1, -0.25f * cell, 0.0f);
+            if (i + 1 < n)
+                ga.moveRangeOfGlyphs (i + 1, n - i - 1, -0.5f * cell, 0.0f);
+        }
+    ga.justifyGlyphs (0, n, area.getX(), area.getY(), area.getWidth(), area.getHeight(), just);
+    ga.draw (g);
+}
+} // namespace
+
 void PanelLook::drawDisplayText (juce::Graphics& g, const juce::String& text, juce::Rectangle<float> area,
                                  juce::Justification just, juce::Colour colour) const
 {
@@ -223,15 +290,15 @@ void PanelLook::drawDisplayText (juce::Graphics& g, const juce::String& text, ju
         for (int k = 0; k < 8; ++k)
         {
             const float a = static_cast<float> (k) * kPi * 0.25f, d = 2.0f * s;
-            g.drawText (text, area.translated (d * std::cos (a), d * std::sin (a)), just, false);
+            drawFigures (g, text, area.translated (d * std::cos (a), d * std::sin (a)), just);
         }
         const float d = 0.8f * s;
         g.setColour (colour.withMultipliedAlpha (0.18f));
         for (const auto off : { juce::Point<float> (-d, 0.0f), { d, 0.0f }, { 0.0f, -d }, { 0.0f, d } })
-            g.drawText (text, area.translated (off.x, off.y), just, false);
+            drawFigures (g, text, area.translated (off.x, off.y), just);
     }
     g.setColour (colour);
-    g.drawText (text, area, just, false);
+    drawFigures (g, text, area, just);
 }
 
 void PanelLook::drawPanelTexture (juce::Graphics& g, juce::Rectangle<int> b) const
@@ -311,8 +378,36 @@ void PanelLook::drawGroove (juce::Graphics& g, const juce::Path& p) const
     g.strokePath (p, juce::PathStrokeType (1.8f * s, joint));
 }
 
-void PanelLook::drawGroup (juce::Graphics& g, juce::Rectangle<float> area, const juce::String& title) const
+juce::String PanelLook::capitals (const juce::String& text)
 {
+    // JUCE's toUpperCase goes through the C library, which on Windows leaves accented letters as
+    // they are ("PéRDIDA"). Latin-1 and Latin Extended-A, the scripts the panel's fonts carry, by hand.
+    juce::String out;
+    out.preallocateBytes (text.getNumBytesAsUTF8() + 8);
+    for (auto p = text.getCharPointer(); !p.isEmpty();)
+    {
+        auto c = p.getAndAdvance();
+        if (c >= 'a' && c <= 'z')
+            c -= 32;
+        else if (c >= 0xe0 && c <= 0xfe && c != 0xf7)
+            c -= 32;
+        else if (c == 0xff)
+            c = 0x178;
+        else if (c >= 0x100 && c <= 0x17f && c != 0x131 && c != 0x138 && c != 0x149 && c != 0x17f)
+        {
+            // pairs, capital first, except from Ĺ to Ň and from Ź to Ž, where the capital is odd
+            const bool oddCapitals = (c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17e);
+            if (oddCapitals ? (c % 2 == 0) : (c % 2 == 1))
+                c -= 1;
+        }
+        out += juce::String::charToString (c);
+    }
+    return out;
+}
+
+void PanelLook::drawGroup (juce::Graphics& g, juce::Rectangle<float> area, const juce::String& name) const
+{
+    const auto title = capitals (name);
     const float x0 = area.getX(), x1 = area.getRight(), y0 = area.getY(), y1 = area.getBottom();
     const float cx = area.getCentreX();
     if (pal.lit)
@@ -353,8 +448,9 @@ void PanelLook::drawGroup (juce::Graphics& g, juce::Rectangle<float> area, const
                 juce::Justification::centred, false);
 }
 
-void PanelLook::drawLegend (juce::Graphics& g, float x, float w, float y, const juce::String& text, bool brackets) const
+void PanelLook::drawLegend (juce::Graphics& g, float x, float w, float y, const juce::String& name, bool brackets) const
 {
+    const auto text = capitals (name);
     const auto font = legendFont();
     const float tw = juce::GlyphArrangement::getStringWidth (font, text), cx = x + w * 0.5f, gap = 5.0f * s;
     g.setFont (font);
@@ -1185,8 +1281,9 @@ juce::Label* PanelLook::createSliderTextBox (juce::Slider& slider)
 
 void PanelLook::drawLabel (juce::Graphics& g, juce::Label& label)
 {
-    // a value field's figures glow under the glass like every other readout
-    if (pal.lit && !label.isBeingEdited() && dynamic_cast<juce::Slider*> (label.getParentComponent()) != nullptr)
+    // a value field's figures are drawn as every other readout's: they glow under the glass (lit),
+    // and a decimal comma takes half a cell (every theme)
+    if (!label.isBeingEdited() && dynamic_cast<juce::Slider*> (label.getParentComponent()) != nullptr)
     {
         g.setFont (getLabelFont (label));
         drawDisplayText (g, label.getText(), label.getLocalBounds().toFloat().translated (0.0f, 0.5f * s),
