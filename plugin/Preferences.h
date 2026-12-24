@@ -4,9 +4,10 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 // The person's display preferences, shared by every open instance and kept between sessions in
-// the user's application data folder. What belongs to a project (A4, clock correction) stays in
-// the plugin's parameters instead. Message thread only.
-class Preferences : public juce::ChangeBroadcaster
+// the user's application data folder. Two programs may be open at once (a host and the standalone
+// application): each writes only what was changed in it, and takes what the other wrote. What belongs
+// to a project (A4, clock correction) stays in the plugin's parameters instead. Message thread only.
+class Preferences : public juce::ChangeBroadcaster, private juce::Timer
 {
 public:
     enum class Theme { dark = 0, light = 1, lit = 2 };
@@ -26,14 +27,17 @@ public:
         o.folderName = "diapason";
         o.osxLibrarySubFolder = "Application Support";
         o.storageFormat = juce::PropertiesFile::storeAsXML;
+        o.millisecondsBeforeSaving = -1; // saved by save(), not on its own
         const auto current = fileNamed (o, "preferences");
         const bool fresh = !current.existsAsFile();
         file = std::make_unique<juce::PropertiesFile> (current, o);
         if (fresh)
             takeFrom (fileNamed (o, "diapason"), o);
+        written = current.getLastModificationTime();
+        startTimer (kSyncMs);
     }
 
-    ~Preferences() override { file->saveIfNeeded(); }
+    ~Preferences() override { save(); }
 
     Theme theme() const { return static_cast<Theme> (juce::jlimit (0, 2, file->getIntValue ("theme", 2))); }
     DiscLight discLight() const { return static_cast<DiscLight> (juce::jlimit (0, 4, file->getIntValue ("disc_light", 0))); }
@@ -67,6 +71,40 @@ public:
     void setNoteNaming (int n) { set ("note_names", juce::jlimit (-1, 2, n)); }
 
 private:
+    static constexpr int kSyncMs = 1000;
+
+    void timerCallback() override
+    {
+        if (changed.size() > 0)
+            save();
+        else if (file->getFile().getLastModificationTime() != written)
+        {
+            // another program saved its changes
+            written = file->getFile().getLastModificationTime();
+            if (file->reload())
+                sendChangeMessage();
+        }
+    }
+
+    // What was changed here, over what the file holds now.
+    void save()
+    {
+        if (changed.size() == 0)
+            return;
+        const bool locked = lock.enter (200); // never hold the interface for a program that hangs
+        file->reload();
+        for (const auto& key : changed.getAllKeys())
+            file->setValue (key, changed[key]);
+        const bool saved = file->save();
+        written = file->getFile().getLastModificationTime();
+        if (locked)
+            lock.exit();
+        if (!saved)
+            return; // tried again at the next turn
+        changed.clear();
+        sendChangeMessage(); // the file may have brought changes from the other program too
+    }
+
     static juce::File fileNamed (juce::PropertiesFile::Options o, const juce::String& name)
     {
         o.applicationName = name;
@@ -102,8 +140,12 @@ private:
         if (file->getValue (key) == value.toString())
             return;
         file->setValue (key, value);
+        changed.set (key, value.toString());
         sendChangeMessage();
     }
 
     std::unique_ptr<juce::PropertiesFile> file;
+    juce::StringPairArray changed { false }; // set here and not saved yet
+    juce::Time written;                      // the file's date when last read or saved here
+    juce::InterProcessLock lock { "diapason-preferences" };
 };

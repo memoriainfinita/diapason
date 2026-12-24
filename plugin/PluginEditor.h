@@ -30,6 +30,7 @@ private:
     void retranslate();
     void updateSize();
     float baseHeight() const;
+    float settingsHeight() const;
     // The device in the window: as large as fits at its own proportions, centred; the panel fills
     // the rest, so a host window of any size shows no gap of the host's background.
     juce::Rectangle<int> content() const;

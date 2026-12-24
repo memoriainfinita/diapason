@@ -53,7 +53,6 @@ const Entry* find (const juce::String& code)
     return nullptr;
 }
 
-juce::String applied;
 const Entry* appliedEntry = nullptr;
 
 const Entry& entry()
@@ -105,14 +104,8 @@ bool apply (const juce::String& code)
     if (appliedEntry == e)
         return false;
     appliedEntry = e;
-    applied = e->code;
     juce::LocalisedStrings::setCurrentMappings (e->code.isEmpty() ? nullptr : new juce::LocalisedStrings (e->text, false));
     return true;
-}
-
-const juce::String& current()
-{
-    return applied;
 }
 
 Naming defaultNaming()
@@ -133,9 +126,16 @@ juce::String number (double value, int decimals)
     return sep == "." ? s : s.replace (".", sep);
 }
 
-double parse (const juce::String& text)
+std::optional<double> parse (const juce::String& text, const juce::String& unit)
 {
-    return text.replace (juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92")), "-").replace (",", ".").getDoubleValue();
+    auto t = text.replace (juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92")), "-").replace (",", ".").trim();
+    if (t.endsWithIgnoreCase (unit))
+        t = t.dropLastCharacters (unit.length()).trimEnd();
+    const auto digits = t.startsWithChar ('-') || t.startsWithChar ('+') ? t.substring (1).trimStart() : t;
+    if (!digits.containsAnyOf ("0123456789") || !digits.containsOnly ("0123456789.")
+        || digits.indexOfChar ('.') != digits.lastIndexOfChar ('.'))
+        return {};
+    return t.startsWithChar ('-') ? -digits.getDoubleValue() : digits.getDoubleValue();
 }
 
 juce::String noteName (int midi, Naming n)

@@ -7,7 +7,7 @@
 
 // Colours and drawing of the three themes. "Lit" is the front panel of an analogue instrument:
 // painted metal, silk-screened labels, amber displays behind smoked glass, pilot lamps, square
-// push buttons, a toggle switch and a backlit disc. "Dark" and "Light" are flat.
+// push buttons and a backlit disc. "Dark" and "Light" are flat.
 struct Palette
 {
     Preferences::Theme theme = Preferences::Theme::lit;
@@ -29,7 +29,7 @@ public:
     const Palette& palette() const { return pal; }
     float scale() const { return s; }
 
-    // Lettering: Barlow Semi Condensed for the panel, Share Tech Mono for the digits in the
+    // Lettering: Barlow Semi Condensed for the panel, B612 Mono for the digits in the
     // displays (fixed width, so changing values do not shift). Both embedded, SIL OFL 1.1.
     juce::Font labelFont (float size) const;   // silk-screened labels
     juce::Font boldFont (float size) const;    // key legends, group titles, the note

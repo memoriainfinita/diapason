@@ -3,6 +3,8 @@
 
 #include <juce_core/juce_core.h>
 
+#include <optional>
+
 // The interface's language and the conventions that go with it.
 //
 // Every text on the panel and every text a screen reader gets goes through JUCE's TRANS with the
@@ -38,16 +40,15 @@ juce::String systemLanguage();
 // Loads the language with this code ("" for English, unknown codes fall back to English). Returns
 // whether the language changed.
 bool apply (const juce::String& code);
-// The code applied last.
-const juce::String& current();
 
 // The naming the current language uses by default.
 Naming defaultNaming();
 
 // A number with this many decimals, with the current language's separator (no grouping).
 juce::String number (double value, int decimals);
-// A number typed in a field: either separator is taken, and the minus sign as well as the hyphen.
-double parse (const juce::String& text);
+// A number typed in a field, with or without its unit: either separator is taken, and the minus
+// sign as well as the hyphen. Nothing if the text is not a number.
+std::optional<double> parse (const juce::String& text, const juce::String& unit);
 
 // "A4", "La3", "Cis4"
 juce::String noteName (int midi, Naming);

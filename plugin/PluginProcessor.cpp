@@ -38,9 +38,16 @@ public:
     void run() override
     {
         std::vector<float> chunk (static_cast<size_t> (owner.fifo_.getTotalSize()));
-        double a4 = -1.0, ppm = 0.0;
-        long long nextFrame = 0;
-        long long hop = 1;
+        double a4 = owner.parameters.getRawParameterValue ("a4")->load();
+        double ppm = owner.parameters.getRawParameterValue ("clock_ppm")->load();
+        const auto rate = [&] { return owner.sampleRate_ * (1.0 + ppm / 1e6); };
+        diapason::Config cfg;
+        cfg.sample_rate = rate();
+        cfg.a4_hz = a4;
+        analyzer.prepare (cfg);
+        strobe.prepare (cfg.sample_rate, kStrobeMinHz);
+        const auto hop = std::max (1LL, static_cast<long long> (std::llround (kFrameSeconds * owner.sampleRate_)));
+        long long nextFrame = analyzer.yinLength();
 
         while (!threadShouldExit())
         {
@@ -48,16 +55,11 @@ public:
             const double wantPpm = owner.parameters.getRawParameterValue ("clock_ppm")->load();
             if (wantA4 != a4 || wantPpm != ppm)
             {
+                // dragged or automated while a note sounds: the reading goes on
                 a4 = wantA4;
                 ppm = wantPpm;
-                diapason::Config cfg;
-                cfg.sample_rate = owner.sampleRate_ * (1.0 + ppm / 1e6);
-                cfg.a4_hz = a4;
-                analyzer.prepare (cfg);
-                strobe.prepare (cfg.sample_rate, kStrobeMinHz);
-                owner.analysisRate_.store (cfg.sample_rate);
-                hop = std::max (1LL, static_cast<long long> (std::llround (kFrameSeconds * cfg.sample_rate)));
-                nextFrame = analyzer.yinLength();
+                analyzer.retune (rate(), a4);
+                strobe.setSampleRate (rate());
             }
 
             // Take everything available (at most the FIFO's one second).
@@ -180,6 +182,10 @@ void DiapasonProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     const int n = buffer.getNumSamples();
     const int channels = getTotalNumInputChannels();
     if (n <= 0 || channels <= 0)
+        return;
+    // An offline render runs faster than the analysis can follow, and nobody tunes to it: the tuner
+    // does not listen, rather than lose most of the audio and light DROP.
+    if (isNonRealtime())
         return;
 
     // Hosts may send a block larger than announced: process it in pieces of the prepared size.

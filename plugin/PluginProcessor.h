@@ -48,7 +48,6 @@ public:
     // Samples dropped because the analysis thread fell behind (shown, never hidden), since the
     // plugin was loaded: the count never goes back.
     std::uint64_t droppedSamples() const { return dropped_.load(); }
-    double analysisSampleRate() const { return analysisRate_.load(); }
 
     juce::AudioProcessorValueTreeState parameters;
 
@@ -61,7 +60,6 @@ private:
     std::vector<float> fifoData_;
     std::vector<float> mono_;
     std::atomic<std::uint64_t> dropped_ { 0 };
-    std::atomic<double> analysisRate_ { 0.0 };
     double sampleRate_ = 0.0;
 
     mutable std::mutex frameMutex_;

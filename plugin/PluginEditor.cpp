@@ -12,6 +12,7 @@ namespace
 constexpr float kBaseWidth = 560.0f;
 constexpr float kMinWidth = 380.0f, kMaxWidth = 1400.0f; // the device's width, scaled
 constexpr float kSettingsH = 270.0f;
+constexpr float kDiscLightH = 58.0f; // the disc light's row in it, which the Light theme does without
 constexpr float kKeySize = 32.0f;  // the square keys in the panel's top right corner
 // the meter face keys, left to right, and the face each one picks
 constexpr Preferences::MeterFace kFaceKeys[] { Preferences::MeterFace::cream, Preferences::MeterFace::disc,
@@ -117,17 +118,18 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
     a4.setDragResolution (0.1);          // Hz per pixel
     clock.setDragResolution (1.0);       // ppm per pixel
     tolerance.setDragResolution (0.025); // cents per pixel
-    // either decimal separator is taken when typing, whatever the language shows
+    // either decimal separator is taken when typing, whatever the language shows; what is not a
+    // number leaves the value as it was
     a4.textFromValueFunction = [] (double v) { return fixed (v, 2) + " Hz"; };
-    a4.valueFromTextFunction = [] (const juce::String& t) { return lang::parse (t); };
+    a4.valueFromTextFunction = [this] (const juce::String& t) { return lang::parse (t, "Hz").value_or (a4.getValue()); };
     clock.textFromValueFunction = [] (double v) {
         const bool whole = std::abs (v - std::round (v)) < 1e-6;
         return signedText (v, whole ? 0 : 2) + " ppm";
     };
-    clock.valueFromTextFunction = [] (const juce::String& t) { return lang::parse (t); };
+    clock.valueFromTextFunction = [this] (const juce::String& t) { return lang::parse (t, "ppm").value_or (clock.getValue()); };
     tolerance.setRange (0.1, 10.0, 0.1);
     tolerance.textFromValueFunction = [] (double v) { return fixed (v, 1) + " c"; };
-    tolerance.valueFromTextFunction = [] (const juce::String& t) { return lang::parse (t); };
+    tolerance.valueFromTextFunction = [this] (const juce::String& t) { return lang::parse (t, "c").value_or (tolerance.getValue()); };
     tolerance.onValueChange = [this] { prefs->setTolerance (tolerance.getValue()); };
 
     for (int k = 0; k < 3; ++k)
@@ -183,8 +185,10 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
         nb.setClickingTogglesState (true);
         nb.setRadioGroupId (5);
         nb.onClick = [this, k] {
+            // The language's own naming follows the language again, and so does pressing the
+            // chosen key once more; any other stays whatever the language.
             if (namingButtons[static_cast<size_t> (k)].getToggleState())
-                prefs->setNoteNaming (k);
+                prefs->setNoteNaming (k == static_cast<int> (lang::defaultNaming()) || k == prefs->noteNaming() ? -1 : k);
         };
         settings.addAndMakeVisible (nb);
     }
@@ -227,6 +231,11 @@ DiapasonEditor::DiapasonEditor (DiapasonProcessor& p)
     applyPreferences();
     // DROP lights for losses from now on, not for those before the window opened
     lastDropped = processor.droppedSamples();
+    // nor does it show what was measured before: the host may have stopped on a note long ago
+    processor.latestFrame (frame, seenFrame);
+    processor.latestStrobe (strobe, seenStrobe);
+    frame = {};
+    strobe = {};
     updateTuning();
     startTimerHz (kTimerHz);
 }
@@ -236,6 +245,13 @@ DiapasonEditor::~DiapasonEditor()
     stopTimer();
     prefs->removeChangeListener (this);
     setLookAndFeel (nullptr);
+}
+
+// On paper the strobe is printed in ink and no lamp lights it: the Light theme has no disc light to
+// choose, and the panel closes up over its row.
+float DiapasonEditor::settingsHeight() const
+{
+    return prefs->theme() == Preferences::Theme::light ? kSettingsH - kDiscLightH : kSettingsH;
 }
 
 float DiapasonEditor::baseHeight() const
@@ -251,7 +267,7 @@ float DiapasonEditor::baseHeight() const
     if (prefs->showMeasurement())
         h += MeasurementView::kHeight;
     if (prefs->showSettings())
-        h += kSettingsH;
+        h += settingsHeight();
     return h;
 }
 
@@ -302,8 +318,9 @@ void DiapasonEditor::applyPreferences()
     applied = true;
     appliedTheme = theme;
     appliedDisc = prefs->discLight();
+    // at the scale last laid out: a theme may change the height, and updateSize() follows below
     if (lookChanged)
-        look.setPalette (Palette::make (theme, prefs->discLight()), static_cast<float> (content().getWidth()) / kBaseWidth);
+        look.setPalette (Palette::make (theme, prefs->discLight()), look.scale());
 
     partialsButton.setToggleState (prefs->showPartials(), juce::dontSendNotification);
     measurementButton.setToggleState (prefs->showMeasurement(), juce::dontSendNotification);
@@ -315,8 +332,11 @@ void DiapasonEditor::applyPreferences()
         themeButtons[static_cast<size_t> (k)].setToggleState (k == static_cast<int> (theme), juce::dontSendNotification);
     }
     for (int k = 0; k < 5; ++k)
+    {
         discButtons[static_cast<size_t> (k)]->setToggleState (k == static_cast<int> (prefs->discLight()),
                                                               juce::dontSendNotification);
+        discButtons[static_cast<size_t> (k)]->setVisible (theme != Preferences::Theme::light);
+    }
     reduceMotion.setToggleState (prefs->reduceMotion(), juce::dontSendNotification);
     // the meter's face is the lit theme's: the choice shows only there
     const auto face = prefs->meterFace();
@@ -437,7 +457,7 @@ void DiapasonEditor::resized()
     if (measurement.isVisible())
         measurement.setBounds (take (MeasurementView::kHeight));
     if (settings.isVisible())
-        settings.setBounds (take (kSettingsH));
+        settings.setBounds (take (settingsHeight()));
 
     // the keys in the top right corner, as far in from the edges as DROP is in the other: PARTIALS
     // and MEASUREMENT side by side, SETTINGS under MEASUREMENT, so the three follow the arc's
@@ -499,7 +519,9 @@ void DiapasonEditor::resized()
         // (in the lit theme the jewels close up so the group is as wide as the bank above it)
         const float jstep = lit ? (bw - 32.0f * s) / 4.0f : 44.0f * s, jw = 4.0f * jstep;
         const float jx = lit ? x0 + 16.0f * s : w * 0.5f - jw * 0.5f; // the first jewel's centre
-        legends.push_back ({ jx - 16.0f * s, jw + 32.0f * s, 146.0f * s, TRANS ("Disc light"), true });
+        const bool hasDiscLight = prefs->theme() != Preferences::Theme::light;
+        if (hasDiscLight)
+            legends.push_back ({ jx - 16.0f * s, jw + 32.0f * s, 146.0f * s, TRANS ("Disc light"), true });
         for (size_t k = 0; k < discButtons.size(); ++k)
             place (*discButtons[k], juce::Rectangle<float> (jstep, jstep).withCentre ({ jx + static_cast<float> (k) * jstep, 170.0f * s }));
         if (lit)
@@ -511,13 +533,13 @@ void DiapasonEditor::resized()
 
         // how the panel reads: the note names in a bank under the strobe speed, the language in a
         // window under the theme
-        const float ny = 213.0f * s;
+        const float ny = (hasDiscLight ? 213.0f : 213.0f - kDiscLightH) * s;
         for (int k = 1; k < 3; ++k)
             namingButtons[static_cast<size_t> (k)].setLeftMargin (overlap * 0.5f);
-        legends.push_back ({ x0, bw, 204.0f * s, TRANS ("Note names"), true });
+        legends.push_back ({ x0, bw, ny - 9.0f * s, TRANS ("Note names"), true });
         for (int k = 0; k < 3; ++k)
             place (namingButtons[static_cast<size_t> (k)], { x0 + static_cast<float> (k) * step, ny, kw, kh });
-        legends.push_back ({ x1 - bw, bw, 204.0f * s, TRANS ("Language"), false });
+        legends.push_back ({ x1 - bw, bw, ny - 9.0f * s, TRANS ("Language"), false });
         // the window 2 inside its bounds, as tall as the value fields'
         place (language, juce::Rectangle<float> (x1 - bw, ny + 3.0f * s, bw, 26.0f * s).expanded (2.0f * s));
         settings.setLegends (std::move (legends));

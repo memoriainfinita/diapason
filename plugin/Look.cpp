@@ -229,8 +229,8 @@ float PanelLook::capitalsLift (const juce::Font& f)
     return liftOfCapitals (f);
 }
 
-// Barlow and Share Tech Mono run smaller than the system sans at the same height: the sizes the
-// views ask for were chosen with that sans, so these scale them up to the same visual size.
+// Barlow runs smaller than the system sans at the same height: the sizes the
+// views ask for were chosen with that sans, so these scale it up to the same visual size.
 juce::Font PanelLook::labelFont (float size) const
 {
     return juce::Font (juce::FontOptions (medium).withHeight (size * 1.12f * s)).withExtraKerningFactor (0.04f);
