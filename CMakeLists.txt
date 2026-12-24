@@ -26,14 +26,16 @@ else()
     target_compile_options(diapason_core PRIVATE -Wall -Wextra)
 endif()
 
-# --- core test: synthetic signals with a known answer -------------------------------------
+# --- core tests: synthetic signals with a known answer -------------------------------------
 enable_testing()
-add_executable(diapason_strobe_test core/tests/strobe_test.cpp)
-target_link_libraries(diapason_strobe_test PRIVATE diapason_core)
-if(MSVC)
-    target_compile_options(diapason_strobe_test PRIVATE /W4 /fp:precise)
-endif()
-add_test(NAME strobe COMMAND diapason_strobe_test)
+foreach(part strobe analyzer)
+    add_executable(diapason_${part}_test core/tests/${part}_test.cpp)
+    target_link_libraries(diapason_${part}_test PRIVATE diapason_core)
+    if(MSVC)
+        target_compile_options(diapason_${part}_test PRIVATE /W4 /fp:precise)
+    endif()
+    add_test(NAME ${part} COMMAND diapason_${part}_test)
+endforeach()
 
 # --- plugin ----------------------------------------------------------------------------------
 if(DIAPASON_PLUGIN)

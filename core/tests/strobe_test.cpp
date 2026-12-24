@@ -209,6 +209,36 @@ int main()
     }
 
     {
+        // The top of a piano at 44.1 kHz: only the partials under half the rate have a band, and
+        // those turn as they should.
+        constexpr double fs = 44100.0;
+        const double ref = 440.0 * std::pow (2.0, 39.0 / 12.0), f = ref * cents (5.0); // C8
+        Strobe s;
+        s.prepare (fs, 20.0);
+        s.setReference (ref);
+        check (s.state().active, "C8 at 44.1 kHz: active", s.state().active, 1.0);
+        double before = 0.0;
+        std::vector<float> buf (static_cast<size_t> (fs));
+        for (int second = 0; second < 3; ++second)
+        {
+            for (size_t k = 0; k < buf.size(); ++k)
+            {
+                const double t = second + static_cast<double> (k) / fs;
+                buf[k] = static_cast<float> (0.5 * std::sin (2.0 * kPi * f * t) + 0.2 * std::sin (4.0 * kPi * f * t));
+            }
+            if (second == 1)
+                before = s.state().bands[0].phase;
+            s.push (buf.data(), static_cast<int> (buf.size()));
+        }
+        const auto& st = s.state();
+        const double want = 2.0 * kPi * (f - ref) * 2.0;
+        check (std::abs (st.bands[0].phase - before - want) < 0.01 * want, "C8 +5 c at 44.1 kHz: band 1 phase over 2 s (rad)",
+               st.bands[0].phase - before, want);
+        check (st.bands[1].phase_sd < 0.16, "C8 +5 c at 44.1 kHz: band 2 trusted (rad)", st.bands[1].phase_sd, 0.0);
+        check (st.bands[5].phase_sd > 1.0, "C8 at 44.1 kHz: band 6 has nothing to trust (rad)", st.bands[5].phase_sd, 10.0);
+    }
+
+    {
         // Noise: the reported phase sd grows with it and stays near the real scatter of the phase.
         Strobe clean, noisy;
         for (auto* s : { &clean, &noisy })

@@ -74,6 +74,9 @@ class Analyzer
 public:
     void prepare (const Config& config);
     void reset();
+    // Changes the reference pitch and the clock correction (sample_rate: the same nominal rate,
+    // corrected) without losing the signal already heard, so a reading goes on through the change.
+    void retune (double sample_rate, double a4_hz);
     void push (const float* samples, int count);
     const Frame& analyze();
 

@@ -38,10 +38,20 @@ void Strobe::reset()
         restart();
 }
 
+void Strobe::setSampleRate (double sample_rate)
+{
+    if (!(sample_rate > 0.0) || sample_rate == fs_)
+        return;
+    fs_ = sample_rate;
+    const double f = f_ref_;
+    f_ref_ = 0.0;
+    setReference (f);
+}
+
 void Strobe::setReference (double f_ref_hz)
 {
     double f = f_ref_hz;
-    if (!(f > 0.0) || fs_ / f > static_cast<double> (cap_ - 1) || f >= 0.5 * fs_ / kStrobeBands)
+    if (!(f > 0.0) || fs_ / f > static_cast<double> (cap_ - 1) || f >= 0.5 * fs_)
         f = 0.0;
     if (f == f_ref_)
         return;
@@ -70,6 +80,7 @@ void Strobe::restart()
     state_.active = f_ref_ > 0.0;
     state_.f_ref = f_ref_;
 
+    bands_ = 0;
     if (f_ref_ <= 0.0)
     {
         period_ = 1;
@@ -79,6 +90,8 @@ void Strobe::restart()
         return;
     }
 
+    while (bands_ < kStrobeBands && (bands_ + 1) * f_ref_ < 0.5 * fs_)
+        ++bands_;
     period_ = std::clamp (static_cast<int> (std::lround (fs_ / f_ref_)), 1, cap_ - 1);
     step_ = std::max (1, period_ / 8);
     const double tau = kSmoothingPeriods / f_ref_;
@@ -101,7 +114,7 @@ void Strobe::restart()
 void Strobe::resync()
 {
     const double cycles_per_sample = f_ref_ / fs_;
-    for (int b = 0; b < kStrobeBands; ++b)
+    for (int b = 0; b < bands_; ++b)
     {
         const auto i = static_cast<size_t> (b);
         const double cycles = static_cast<double> (b + 1) * cycles_per_sample * static_cast<double> (count_);
@@ -137,7 +150,7 @@ void Strobe::push (const float* samples, int count)
     for (int k = 0; k < count; ++k)
     {
         const double v = samples[k];
-        for (int b = 0; b < kStrobeBands; ++b)
+        for (int b = 0; b < bands_; ++b)
         {
             const auto i = static_cast<size_t> (b);
             const double mr = v * osc_re_[i];
@@ -174,7 +187,7 @@ void Strobe::push (const float* samples, int count)
         if (++since_ >= step_)
         {
             since_ = 0;
-            for (int b = 0; b < kStrobeBands; ++b)
+            for (int b = 0; b < bands_; ++b)
             {
                 const auto i = static_cast<size_t> (b);
                 const double arg = std::atan2 (l2_im_[i], l2_re_[i]);

@@ -38,7 +38,10 @@ public:
     // sample_rate: physical rate (nominal * (1 + clock_ppm / 1e6)); f_min_hz: lowest reference.
     void prepare (double sample_rate, double f_min_hz);
     void reset();
-    // 0 or less: no reference. A different value restarts every band (epoch + 1).
+    // Corrects the sample rate given to prepare(); the bands start again on the same reference.
+    void setSampleRate (double sample_rate);
+    // 0 or less: no reference. A partial at or over half the sample rate has no band: its phase_sd
+    // says it cannot be trusted. A different value restarts every band (epoch + 1).
     void setReference (double f_ref_hz);
     double reference() const { return f_ref_; }
     void push (const float* samples, int count);
@@ -54,6 +57,7 @@ private:
     int pos_ = 0;
     int step_ = 1;      // unwrap every step_ samples
     int since_ = 0;
+    int bands_ = 0;     // bands under half the sample rate: the first bands_ are measured
     long long count_ = 0; // samples since the reference was set
     long long total_ = 0; // samples since prepare()
     double f_ref_ = 0.0;

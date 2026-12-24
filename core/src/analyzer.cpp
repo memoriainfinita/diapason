@@ -23,7 +23,7 @@ namespace
 constexpr double kPi = std::numbers::pi;
 constexpr double kCentsPerLn = 1200.0 / std::numbers::ln2;
 constexpr double kYinFMin = 25.0;
-constexpr double kYinFMax = 4200.0;
+constexpr double kYinFMax = 5000.0; // past a piano's C8 (4186 Hz), sharp and with A4 at 480 Hz
 constexpr std::array<double, 5> kWindows { 0.5, 0.25, 0.125, 0.0625, 0.04 };
 constexpr double kCorrelationInflation = std::numbers::sqrt2;
 constexpr double kMinNoteShare = 0.01; // -20 dB: least share of the window power a note reading must carry
@@ -126,6 +126,22 @@ void Analyzer::prepare (const Config& config)
     }
     frame_.targets.assign (config.targets.size(), Reading {});
     reset();
+}
+
+void Analyzer::retune (double sample_rate, double a4_hz)
+{
+    // Times are counted in samples and kept in seconds: at the corrected rate the same sample falls
+    // at another time. The buffer lengths stay as prepared; a correction is a thousandth at most.
+    const double stretch = fs_in_ / sample_rate;
+    fs_in_ = sample_rate;
+    fs_ = fs_in_ / decim_;
+    seg_start_ *= stretch;
+    last_onset_ *= stretch;
+    // the segment's running pitch is in semitones from A4, and what sounded is now 1 / stretch higher
+    if (has_seg_pitch_)
+        seg_pitch_ += 12.0 * std::log2 (config_.a4_hz / (a4_hz * stretch));
+    config_.sample_rate = sample_rate;
+    config_.a4_hz = a4_hz;
 }
 
 void Analyzer::reset()
