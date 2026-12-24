@@ -78,11 +78,8 @@ jobs:
           pv=$(find "$RUNNER_TEMP/validators/pluginval" -type f \( -name pluginval -o -name pluginval.exe \) | head -n1)
           run=""; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
           $run "$pv" --strictness-level 10 --validate-in-process --validate build/diapason_plugin_artefacts/Release/VST3/diapason.vst3
-      # Whether pluginval v1.0.4 hosts LV2 is not confirmed yet: this step reports without failing
-      # the run until it is.
       - name: pluginval (LV2)
         if: runner.os == 'Linux'
-        continue-on-error: true
         shell: bash
         run: |
           pv=$(find "$RUNNER_TEMP/validators/pluginval" -type f -name pluginval | head -n1)

@@ -28,10 +28,10 @@ find "$z/diapason.lv2" -type f | while read -r f; do
     fi
 done
 
-# the architectures of every binary, as a record in the log
+# the architectures of every binary and the oldest macOS it runs on, as a record in the log
 find "$z" -type f -perm -u+x | while read -r f; do
     if file -b "$f" | grep -q Mach-O; then
-        echo "${f#"$z"/}: $(lipo -archs "$f")"
+        echo "${f#"$z"/}: $(lipo -archs "$f"), macOS $(vtool -show-build "$f" | awk '/minos/ {print $2}' | sort -u | xargs)"
     fi
 done
 
