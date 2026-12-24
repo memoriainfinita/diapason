@@ -24,6 +24,24 @@ For Windows 10 or later (64-bit), from the [releases](https://github.com/memoria
 
 Then ask your audio software to rescan its plugins. diapason appears as an analyzer, among the effects. One format is enough: the one your software uses.
 
+### macOS
+
+There is no macOS release yet: it has not been tried by hand. Each run of the [ci workflow](https://github.com/memoriainfinita/diapason/actions/workflows/ci.yml) keeps a build for testing, for Apple Silicon and Intel, macOS 11 or later: open the latest successful run and download `diapason-macos` from its artifacts (it takes a GitHub account).
+
+| Format | File | Folder |
+|---|---|---|
+| Audio Unit | `diapason.component` | `~/Library/Audio/Plug-Ins/Components/` |
+| VST3 | `diapason.vst3` | `~/Library/Audio/Plug-Ins/VST3/` |
+| CLAP | `diapason.clap` | `~/Library/Audio/Plug-Ins/CLAP/` |
+| LV2 | `diapason.lv2` | `~/Library/Audio/Plug-Ins/LV2/` |
+| Standalone application | `diapason.app` | `/Applications/` |
+
+The build is not notarized, so macOS blocks what comes from the download. Lift the quarantine in Terminal, in the unzipped `diapason` folder, before copying:
+
+```bash
+xattr -dr com.apple.quarantine .
+```
+
 The standalone application takes its audio from the input chosen in its audio settings window. It only listens: it has no output, so it cannot feed back, and its input is never muted.
 
 ## The window
@@ -69,7 +87,7 @@ The diamond starts to glow when the deviation comes within three times the toler
 
 ## DROP
 
-Lights up if the analysis cannot keep up and loses audio, and stays lit for two seconds. With any normal signal it should never light. In the Dark and Light themes it is a red dot.
+Lights up if the analysis cannot keep up and loses audio, and stays lit for two seconds. With any normal signal it should never light. While the host renders offline, faster than real time, diapason does not listen: it shows no note, and the audio passes through as always. In the Dark and Light themes it is a red dot.
 
 ## PARTIALS
 
@@ -102,18 +120,18 @@ With vibrato, the note measured is the centre pitch, which is the one the player
 | STROBE SPEED | Turning speed of the rings | 100, 200 or 400 % |
 | REDUCE MOTION | The rings stop turning; their brightness still tells how far each partial can be trusted | On or off |
 | THEME | Appearance | Dark, Light or Lit |
-| DISC LIGHT | Colour of the disc light | Warm white, Amber, Green, Ice blue, Red |
+| DISC LIGHT | Colour of the disc light, in Dark and Lit | Warm white, Amber, Green, Ice blue, Red |
 | METER | Dial of the arc, Lit only | Cream, Disc or Glass |
-| NOTE NAMES | How notes are named: letters (C D E), solfège (Do Re Mi) or German (C D H, with B for A♯ and sharps as Cis, Dis) | By default, as the language names them |
+| NOTE NAMES | How notes are named: letters (C D E), solfège (Do Re Mi) or German (C D H, with B for A♯ and sharps as Cis, Dis) | By default, as the language names them; pressing the chosen key again goes back to that |
 | LANGUAGE | Language of the panel and of what the screen reader says | System (the system's language, if diapason has it; English if not), English or Español |
 
 In solfège, octaves are numbered as in Spain, France and Italy: the A at 440 Hz is La3, the one letters call A4. The reference's legend follows the naming (A4, La3).
 
-Numbers use the language's decimal separator; a field takes either a point or a comma when a value is typed.
+Numbers use the language's decimal separator; a field takes either a point or a comma when a value is typed. What is not a number leaves the value as it was.
 
 The numeric fields (A4, CLOCK, IN TUNE WITHIN) are changed by dragging up or down (with Shift, in fine steps), with the mouse wheel, with the arrow keys, or by double-clicking to type the value.
 
-A4 and CLOCK are plugin parameters: they are saved with each project and the host can automate them. Everything else is a personal preference: it applies to every open diapason window and is remembered between sessions. They are kept in `preferences.settings`, in `%APPDATA%\diapason\` on Windows, `~/Library/Application Support/diapason/` on macOS and `~/.config/diapason/` on Linux; version 0.1 kept them in `diapason.settings` in the same folder, and the first run of a later version takes them from there.
+A4 and CLOCK are plugin parameters: they are saved with each project and the host can automate them. Everything else is a personal preference: it applies to every open diapason window, in another program too, and is remembered between sessions. They are kept in `preferences.settings`, in `%APPDATA%\diapason\` on Windows, `~/Library/Application Support/diapason/` on macOS and `~/.config/diapason/` on Linux; version 0.1 kept them in `diapason.settings` in the same folder, and the first run of a later version takes them from there.
 
 ![The SETTINGS panel](img/settings.png)
 

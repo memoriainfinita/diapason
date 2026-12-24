@@ -26,6 +26,24 @@ Para Windows 10 o posterior (64 bits), desde las [releases](https://github.com/m
 
 Después, pide al programa de audio que vuelva a buscar plugins. diapason aparece como analizador, entre los efectos. Basta con un formato: el que use tu programa.
 
+### macOS
+
+Aún no hay release para macOS: no se ha probado a mano. Cada ejecución del [CI](https://github.com/memoriainfinita/diapason/actions/workflows/ci.yml) guarda una versión de prueba, para Apple Silicon e Intel, macOS 11 o posterior: abre la última que terminó bien y descarga `diapason-macos` de sus artefactos (hace falta una cuenta de GitHub).
+
+| Formato | Archivo | Carpeta |
+|---|---|---|
+| Audio Unit | `diapason.component` | `~/Library/Audio/Plug-Ins/Components/` |
+| VST3 | `diapason.vst3` | `~/Library/Audio/Plug-Ins/VST3/` |
+| CLAP | `diapason.clap` | `~/Library/Audio/Plug-Ins/CLAP/` |
+| LV2 | `diapason.lv2` | `~/Library/Audio/Plug-Ins/LV2/` |
+| Aplicación independiente | `diapason.app` | `/Applications/` |
+
+No está notarizada, así que macOS bloquea lo que viene de la descarga. Quita la cuarentena en Terminal, en la carpeta `diapason` ya descomprimida, antes de copiar:
+
+```bash
+xattr -dr com.apple.quarantine .
+```
+
 La aplicación independiente toma el audio de la entrada que se elija en su ventana de opciones de audio. Solo escucha: no tiene salida, así que no puede realimentarse, y su entrada nunca se silencia.
 
 ## La ventana
@@ -71,7 +89,7 @@ El rombo empieza a brillar al acercarse a tres veces la tolerancia y solo se enc
 
 ## PÉRDIDA
 
-Se enciende si el análisis no da abasto y pierde audio, y se queda encendido dos segundos. Con cualquier señal normal no debe encenderse nunca. En los temas Oscuro y Claro es un punto rojo.
+Se enciende si el análisis no da abasto y pierde audio, y se queda encendido dos segundos. Con cualquier señal normal no debe encenderse nunca. Mientras el host renderiza sin conexión, más rápido que el tiempo real, diapason no escucha: no muestra nota, y el audio pasa igual que siempre. En los temas Oscuro y Claro es un punto rojo.
 
 ## PARCIALES
 
@@ -104,18 +122,18 @@ Con vibrato, la nota que se mide es la altura central, que es la que afina quien
 | VELOCIDAD | Velocidad de giro de los anillos | 100, 200 o 400 % |
 | SIN MOVIMIENTO | Los anillos dejan de girar; su brillo sigue diciendo cuánto se puede fiar de cada parcial | Encendido o apagado |
 | TEMA | Aspecto | Oscuro, Claro o Lámpara |
-| LUZ DEL DISCO | Color de la luz del disco | Blanco cálido, Ámbar, Verde, Azul hielo, Rojo |
+| LUZ DEL DISCO | Color de la luz del disco, en Oscuro y Lámpara | Blanco cálido, Ámbar, Verde, Azul hielo, Rojo |
 | ESFERA | Esfera del arco, solo en Lámpara | Crema, Disco o Cristal |
-| NOTAS | Cómo se nombran las notas: letras (C D E), solfeo (Do Re Mi) o alemán (C D H, con B para La# y los sostenidos en -is: Cis, Dis) | Por defecto, como las nombra el idioma: solfeo en español |
+| NOTAS | Cómo se nombran las notas: letras (C D E), solfeo (Do Re Mi) o alemán (C D H, con B para La# y los sostenidos en -is: Cis, Dis) | Por defecto, como las nombra el idioma: solfeo en español; pulsar otra vez la tecla elegida vuelve a eso |
 | IDIOMA | Idioma del panel y de lo que dice el lector de pantalla | Sistema (el del sistema, si diapason lo tiene; si no, inglés), English o Español |
 
 En solfeo, las octavas se numeran como en España, Francia e Italia: el La de 440 Hz es La3, el que en letras se llama A4. La leyenda de la referencia sigue al nombre de las notas (LA3, A4).
 
-Los números llevan el separador decimal del idioma; al escribir un valor, los campos aceptan coma o punto.
+Los números llevan el separador decimal del idioma; al escribir un valor, los campos aceptan coma o punto. Lo que no es un número deja el valor como estaba.
 
 Los campos numéricos (LA3, RELOJ, TOLERANCIA) se cambian arrastrando arriba o abajo (con Mayúsculas, en pasos finos), con la rueda del ratón, con las flechas del teclado, o con doble clic para escribir el valor.
 
-La referencia y el reloj son parámetros del plugin: se guardan con cada proyecto y el host puede automatizarlos. En el host conservan sus nombres en inglés («A4», «Clock correction») para que un proyecto se abra igual en cualquier idioma. Todo lo demás son preferencias de la persona: valen para todas las ventanas de diapason abiertas y se recuerdan entre sesiones. Se guardan en `preferences.settings`, en `%APPDATA%\diapason\` en Windows, `~/Library/Application Support/diapason/` en macOS y `~/.config/diapason/` en Linux; la versión 0.1 las guardaba en `diapason.settings` en la misma carpeta, y la primera vez que se abre una versión posterior las toma de ahí.
+La referencia y el reloj son parámetros del plugin: se guardan con cada proyecto y el host puede automatizarlos. En el host conservan sus nombres en inglés («A4», «Clock correction») para que un proyecto se abra igual en cualquier idioma. Todo lo demás son preferencias de la persona: valen para todas las ventanas de diapason abiertas, también en otro programa, y se recuerdan entre sesiones. Se guardan en `preferences.settings`, en `%APPDATA%\diapason\` en Windows, `~/Library/Application Support/diapason/` en macOS y `~/.config/diapason/` en Linux; la versión 0.1 las guardaba en `diapason.settings` en la misma carpeta, y la primera vez que se abre una versión posterior las toma de ahí.
 
 ![El panel AJUSTES](img/es/settings.png)
 

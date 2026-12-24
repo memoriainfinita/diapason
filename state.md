@@ -1,6 +1,6 @@
 ---
 created: 2026-12-02
-last_updated: 2026-12-06
+last_updated: 2026-12-24
 ---
 
 # diapason — state
@@ -27,10 +27,17 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
 - App independiente (2026-12-06, sin release): no tiene salida (un afinador no necesita sonar), así que JUCE no ve realimentación posible ni muestra el aviso «Audio input is muted» ni su casilla; como JUCE silencia la entrada por defecto con o sin realimentación, el procesador la desilencia por `StandalonePluginHolder` al arrancar. Hasta la 0.1.1 una instalación nueva arrancaba sorda hasta pulsar «Unmute». Probado: arranque como primera vez sin aviso y con la entrada guardada como no silenciada; sin probar con señal real en la entrada
 - Preferencias en `diapason/preferences.settings` desde el 2026-12-06. Antes en `diapason/diapason.settings`, que en Windows es también el archivo de la app independiente de JUCE: dos `PropertiesFile` sobre uno, y la app podía pisar al cerrarse un cambio de preferencias de la sesión. La primera vez se copian del archivo viejo solo las claves propias; el viejo queda para la app. Probado en Windows con las preferencias de mykl (copia en `local/.backups/appdata-diapason-*`)
 - Octava: el «A 3» que NVDA dijo con «Barrido −40 a +40 c» es correcto. `04-barrido.wav` barre A3 (215 a 225 Hz, con armónicos), no A4; el núcleo no tiene error de octava ahí (medido el 2026-12-06)
-- CI: `ci.yml` pasa pluginval v1.0.4 (VST3; LV2 en Linux; AU y auval en macOS) y clap-validator 0.4.1, después del empaquetado de Windows (un fallo de validación no cuesta el artefacto). El paso LV2 no hace fallar la ejecución (`continue-on-error`) hasta confirmar que pluginval aloja LV2. Primera ejecución completa en verde el 2026-12-06 (`9833e12`): pluginval VST3 en los tres, LV2 en Linux (SUCCESS: ya se le podría quitar el `continue-on-error`), AU en macOS, auval «AU VALIDATION SUCCEEDED», clap-validator 32/0 en macOS. Los zips de Linux y macOS de clap-validator traen un tar.gz dentro. macOS compila universal (arm64 y x86_64 en los cinco binarios)
+- CI: `ci.yml` pasa pluginval v1.0.4 (VST3; LV2 en Linux; AU y auval en macOS) y clap-validator 0.4.1, después del empaquetado de Windows (un fallo de validación no cuesta el artefacto). Primera ejecución completa en verde el 2026-12-06 (`9833e12`): pluginval VST3 en los tres, LV2 en Linux (SUCCESS; desde el 2026-12-24 un fallo ahí hace fallar la ejecución), AU en macOS, auval «AU VALIDATION SUCCEEDED», clap-validator 32/0 en macOS. Los zips de Linux y macOS de clap-validator traen un tar.gz dentro. macOS compila universal (arm64 y x86_64 en los cinco binarios)
+- Auditoría y arreglos (2026-12-24, sin release):
+  - Núcleo: lee hasta 5000 Hz (Do8 se perdía al ir alto, o afinado con La = 442); los anillos de las notas agudas funcionan con los parciales que caben bajo la mitad de la frecuencia de muestreo (antes se apagaban todos); `Analyzer::retune` y `Strobe::setSampleRate` cambian A4 y reloj sin perder la medida (automatizar A4 dejaba el panel sin nota). El banco del laboratorio, 133 pasadas, da lo mismo con el núcleo anterior y el nuevo en todas las familias
+  - Tests: `core/tests/analyzer_test.cpp`, nuevo (las 88 teclas, frecuencias de muestreo, A4 de 400 a 480, inarmonicidad, vibrato, ruido, silencio, cambio de A4 y reloj en marcha), y el Do8 en `strobe_test.cpp`. Los dos fallan contra el núcleo anterior
+  - Panel: un texto que no es número no cambia el valor; en Light no hay LUZ DEL DISCO (los anillos son tinta) y AJUSTES se cierra sobre su fila; NOTAS vuelve a la del idioma al pulsar otra vez la tecla elegida, o la del propio idioma; al abrir la ventana no se muestra una nota antigua
+  - Preferencias: cada programa escribe solo lo que cambió en él, con cerrojo entre procesos, y recoge cada segundo lo que guardó otro
+  - Render sin conexión: el afinador no escucha (antes perdía casi todo el audio y encendía DROP); el audio pasa intacto
+  - macOS: la compilación no fijaba versión mínima (el CI usa macOS 26); ahora macOS 11, sin comprobar hasta que corra el CI, que la anota al empaquetar. La guía explica cómo instalar el zip
 - Firma: Azure Artifact Signing solo valida a particulares de EE. UU. y Canadá. Vía recomendada, SignPath Foundation (gratuita para código abierto; el editor del certificado es la fundación). La solicitud es de mykl
 
-**Retomar por:** lo que decida mykl; probar en su Mac el zip `diapason-macos` del CI. En el remoto hasta `9833e12`; los commits de `state.md` posteriores, sin push.
+**Retomar por:** probar en el Mac de mykl el zip `diapason-macos` que hace el CI con el push del 2026-12-24 (trae los arreglos y pide macOS 11 o posterior). README y guía describen cosas que la 0.1.1 no trae (idiomas, app con la entrada abierta, estos arreglos) hasta que haya versión nueva: lo decide mykl.
 
 ## TODO
 
@@ -38,3 +45,7 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
 - [ ] macOS: auval y pluginval en CI preparados; el CI guarda un zip universal (`diapason-macos`, firmado ad hoc con `installer/package-macos.sh`, sin notarizar). Probarlo a mano en el Mac de mykl
 - [ ] Linux: pluginval (VST3 y LV2) y clap-validator en verde en CI; probarlo a mano
 - [ ] Firma del instalador: solicitud a SignPath Foundation (mykl); después, adaptar `release.yml` a su flujo
+
+## Aparcado
+
+- Modo de objetivos (acordes): el núcleo ya mide varias notas a la vez (`Config::targets`) y el plugin le pasa la lista vacía. Aparcado por mykl el 2026-12-02
