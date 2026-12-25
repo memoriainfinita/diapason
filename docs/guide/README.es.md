@@ -28,7 +28,7 @@ Después, pide al programa de audio que vuelva a buscar plugins. diapason aparec
 
 ### macOS
 
-Aún no hay release para macOS: no se ha probado a mano. Cada ejecución del [CI](https://github.com/memoriainfinita/diapason/actions/workflows/ci.yml) guarda una versión de prueba, para Apple Silicon e Intel, macOS 11 o posterior: abre la última que terminó bien y descarga `diapason-macos` de sus artefactos (hace falta una cuenta de GitHub).
+Aún no hay release para macOS: los plugins se han probado en Apple Silicon; falta probar la aplicación independiente con una entrada real. Cada ejecución del [CI](https://github.com/memoriainfinita/diapason/actions/workflows/ci.yml) guarda una versión de prueba, para Apple Silicon e Intel, macOS 11 o posterior: abre la última que terminó bien y descarga `diapason-macos` de sus artefactos (hace falta una cuenta de GitHub). La descarga trae otro zip dentro: descomprime también ese.
 
 | Formato | Archivo | Carpeta |
 |---|---|---|

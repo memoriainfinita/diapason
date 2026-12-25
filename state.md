@@ -1,6 +1,6 @@
 ---
 created: 2026-12-02
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 ---
 
 # diapason — state
@@ -34,15 +34,16 @@ diapason: afinador estroboscópico de precisión, plugin VST3, CLAP y LV2 (AU en
   - Panel: un texto que no es número no cambia el valor; en Light no hay LUZ DEL DISCO (los anillos son tinta) y AJUSTES se cierra sobre su fila; NOTAS vuelve a la del idioma al pulsar otra vez la tecla elegida, o la del propio idioma; al abrir la ventana no se muestra una nota antigua
   - Preferencias: cada programa escribe solo lo que cambió en él, con cerrojo entre procesos, y recoge cada segundo lo que guardó otro
   - Render sin conexión: el afinador no escucha (antes perdía casi todo el audio y encendía DROP); el audio pasa intacto
-  - macOS: la compilación no fijaba versión mínima (el CI usa macOS 26); ahora macOS 11, sin comprobar hasta que corra el CI, que la anota al empaquetar. La guía explica cómo instalar el zip
+  - macOS: la compilación no fijaba versión mínima (el CI usa macOS 26); ahora macOS 11, confirmado en los cinco binarios por el CI (`50e37c6`, en verde en los tres sistemas, con auval), que la anota al empaquetar. La guía explica cómo instalar el zip
+- macOS probado a mano (2026-12-25, `50e37c6`, Mac de mykl: Apple M5 Pro, macOS 26.6.2): AU, VST3, CLAP y LV2 dan notas y desviaciones correctas en REAPER 7.79, AU funciona en GarageBand 10.4.15, auval pasa, sin cierres inesperados. La app arrancaba, pero macOS le negaba el micrófono sin preguntar: faltaba `NSMicrophoneUsageDescription`. Añadido en `CMakeLists.txt`, y `package-macos.sh` falla si no está; sin probar hasta que lo compile el CI. El zip que «no se dejaba abrir» era correcto en el CI (SHA-256 comprobado); causa sin determinar, y extraído con `ditto` fue bien
 - Firma: Azure Artifact Signing solo valida a particulares de EE. UU. y Canadá. Vía recomendada, SignPath Foundation (gratuita para código abierto; el editor del certificado es la fundación). La solicitud es de mykl
 
-**Retomar por:** probar en el Mac de mykl el zip `diapason-macos` que hace el CI con el push del 2026-12-24 (trae los arreglos y pide macOS 11 o posterior). README y guía describen cosas que la 0.1.1 no trae (idiomas, app con la entrada abierta, estos arreglos) hasta que haya versión nueva: lo decide mykl.
+**Retomar por:** compilar en el CI el arreglo del micrófono y probar la app en el Mac de mykl con una señal real. Si va bien y mykl lo decide: añadir macOS a `release.yml` y sacar versión. README y guía describen cosas que la 0.1.1 no trae (idiomas, app con la entrada abierta, estos arreglos) hasta que haya versión nueva: lo decide mykl.
 
 ## TODO
 
 - [ ] Lector de pantalla: JAWS y Narrador sin probar. El lado del plugin está verificado (notificaciones UIA; NVDA las dice todas con el host al frente). Narrador no deja registro de lo que dice, así que no se automatiza como NVDA: el banco `live_narrator.py` (2026-12-06) dependía de oído y foco y quedó archivado en `local/.backups`. Queda a quien lo use de verdad
-- [ ] macOS: auval y pluginval en CI preparados; el CI guarda un zip universal (`diapason-macos`, firmado ad hoc con `installer/package-macos.sh`, sin notarizar). Probarlo a mano en el Mac de mykl
+- [ ] macOS: probar la app independiente con señal real (diálogo del micrófono, lectura) y los plugins con micrófono o instrumento. Sin probar: Mac Intel, versiones anteriores a la 26, Ableton Live
 - [ ] Linux: pluginval (VST3 y LV2) y clap-validator en verde en CI; probarlo a mano
 - [ ] Firma del instalador: solicitud a SignPath Foundation (mykl); después, adaptar `release.yml` a su flujo
 

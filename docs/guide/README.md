@@ -26,7 +26,7 @@ Then ask your audio software to rescan its plugins. diapason appears as an analy
 
 ### macOS
 
-There is no macOS release yet: it has not been tried by hand. Each run of the [ci workflow](https://github.com/memoriainfinita/diapason/actions/workflows/ci.yml) keeps a build for testing, for Apple Silicon and Intel, macOS 11 or later: open the latest successful run and download `diapason-macos` from its artifacts (it takes a GitHub account).
+There is no macOS release yet: the plugins have been tried on Apple Silicon, the standalone application is still to be tried with a real input. Each run of the [ci workflow](https://github.com/memoriainfinita/diapason/actions/workflows/ci.yml) keeps a build for testing, for Apple Silicon and Intel, macOS 11 or later: open the latest successful run and download `diapason-macos` from its artifacts (it takes a GitHub account). The download holds another zip: unzip that one too.
 
 | Format | File | Folder |
 |---|---|---|
