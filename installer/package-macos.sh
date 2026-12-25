@@ -16,6 +16,9 @@ cp -R "$a/VST3/diapason.vst3" "$a/AU/diapason.component" "$a/CLAP/diapason.clap"
       "$a/Standalone/diapason.app" "$z/"
 cp -R LICENSE THIRD-PARTY-NOTICES.md licenses "$z/"
 
+# without this text macOS refuses the application its input, and no validator opens it to notice
+/usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" "$z/diapason.app/Contents/Info.plist"
+
 for b in diapason.vst3 diapason.component diapason.clap diapason.app; do
     codesign --force --deep --sign - "$z/$b"
     codesign --verify --deep --strict "$z/$b"

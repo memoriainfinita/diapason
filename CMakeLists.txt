@@ -51,6 +51,9 @@ if(DIAPASON_PLUGIN)
         COMPANY_NAME "diapason"
         ICON_BIG plugin/icon/diapason.png # drawn by tools/icon.py
         BUNDLE_ID "org.diapason.tuner"
+        # macOS refuses the input, without asking, to an application that does not say why it wants it
+        MICROPHONE_PERMISSION_ENABLED TRUE
+        MICROPHONE_PERMISSION_TEXT "diapason listens to your instrument to tune it."
         PLUGIN_MANUFACTURER_CODE Diap
         PLUGIN_CODE Dpsn
         FORMATS ${diapason_formats}
