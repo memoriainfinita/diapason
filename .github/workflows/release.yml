@@ -1,35 +1,61 @@
 name: release
-# A tag vX.Y.Z builds the Windows binaries, the installer and the zip, and publishes them as the
-# release of that tag. The tag must match the version in CMakeLists.txt.
+# A tag vX.Y.Z builds the Windows zip and installer and the universal macOS zip, and publishes them
+# as the release of that tag once both are built. The tag must match the version in CMakeLists.txt.
 on:
   push:
     tags: ['v*']
 jobs:
-  windows:
-    runs-on: windows-latest
-    permissions:
-      contents: write
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - name: Version
-        shell: pwsh
+        shell: bash
         run: |
-          $tag = "${{ github.ref_name }}".TrimStart('v')
-          $cmake = (Select-String -Path CMakeLists.txt -Pattern 'project\(diapason VERSION ([0-9.]+)').Matches[0].Groups[1].Value
-          if ($tag -ne $cmake) { throw "tag $tag does not match CMakeLists.txt version $cmake" }
-          "VERSION=$tag" >> $env:GITHUB_ENV
-      # The runner's own Visual Studio, as ci.yml builds; x64 is its default
-      - run: cmake -S . -B build
+          tag=${GITHUB_REF_NAME#v}
+          cmake=$(sed -nE 's/^project\(diapason VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          [ "$tag" = "$cmake" ] || { echo "tag $tag does not match CMakeLists.txt version $cmake"; exit 1; }
+          echo "VERSION=$tag" >> "$GITHUB_ENV"
+      # As ci.yml builds: the runner's own Visual Studio (x64 is its default), universal on macOS
+      - shell: bash
+        run: |
+          args=()
+          [ "$RUNNER_OS" = macOS ] && args+=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64")
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "${args[@]}"
       - run: cmake --build build --config Release --parallel 4
       - run: ctest --test-dir build -C Release --output-on-failure
-      - run: choco install innosetup -y --no-progress
-      - name: Zip and installer
+      - if: runner.os == 'Windows'
+        run: choco install innosetup -y --no-progress
+      - if: runner.os == 'Windows'
         shell: pwsh
         run: ./installer/package.ps1 -Version $env:VERSION
+      - if: runner.os == 'macOS'
+        run: bash installer/package-macos.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ runner.os }}
+          path: out/diapason-*.*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: out
+          merge-multiple: true
       - name: Release
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "${{ github.ref_name }}" --title "diapason $env:VERSION" --generate-notes `
-            "out/diapason-$env:VERSION-windows-x64.zip" "out/diapason-$env:VERSION-windows-x64-setup.exe"
+          v=${GITHUB_REF_NAME#v}
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "diapason $v" --generate-notes \
+            "out/diapason-$v-windows-x64-setup.exe" "out/diapason-$v-windows-x64.zip" "out/diapason-$v-macos.zip"
