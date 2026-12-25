@@ -24,10 +24,10 @@ The plugin passes the audio through untouched.
 VST3, CLAP and LV2 plugins, and a standalone application.
 
 - **Windows:** tested. VST3 and CLAP in REAPER, LV2 in Carla; checked with pluginval, clap-validator and Steinberg's VST3 validator. Releases carry the binaries as an installer and as a zip
-- **macOS:** the plugins tried by hand on Apple Silicon: AU, VST3, CLAP and LV2 in REAPER, AU in GarageBand. The standalone application is still to be tried with a real input. No release yet: build from source, or take the test build below
+- **macOS:** the plugins tried by hand on Apple Silicon: AU, VST3, CLAP and LV2 in REAPER, AU in GarageBand. The standalone application is still to be tried with a real input. Releases carry a universal zip (Apple Silicon and Intel, macOS 11 or later), signed ad hoc and not notarized: the [guide](docs/guide/README.md#macos) says how to install it
 - **Linux:** not tested by hand yet. Build from source
 
-The [ci workflow](.github/workflows/ci.yml) builds and tests on all three, and runs the plugins through pluginval and clap-validator (and auval on macOS). Each run keeps the Windows zip and installer and a universal macOS zip (Apple Silicon and Intel, macOS 11 or later, signed ad hoc, not notarized) as artefacts, for testing; the [guide](docs/guide/README.md#macos) says how to install it.
+The [ci workflow](.github/workflows/ci.yml) builds and tests on all three, and runs the plugins through pluginval and clap-validator (and auval on macOS). Each run keeps the same files a release carries as artefacts, for testing.
 
 ## Languages
 

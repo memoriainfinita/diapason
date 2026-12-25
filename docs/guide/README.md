@@ -26,7 +26,7 @@ Then ask your audio software to rescan its plugins. diapason appears as an analy
 
 ### macOS
 
-There is no macOS release yet: the plugins have been tried on Apple Silicon, the standalone application is still to be tried with a real input. Each run of the [ci workflow](https://github.com/memoriainfinita/diapason/actions/workflows/ci.yml) keeps a build for testing, for Apple Silicon and Intel, macOS 11 or later: open the latest successful run and download `diapason-macos` from its artifacts (it takes a GitHub account). The download holds another zip: unzip that one too.
+For macOS 11 or later, Apple Silicon and Intel, from the [releases](https://github.com/memoriainfinita/diapason/releases): the `-macos.zip`. Copy each format to its folder:
 
 | Format | File | Folder |
 |---|---|---|
@@ -42,7 +42,11 @@ The build is not notarized, so macOS blocks what comes from the download. Lift t
 xattr -dr com.apple.quarantine .
 ```
 
-The standalone application takes its audio from the input chosen in its audio settings window. It only listens: it has no output, so it cannot feed back, and its input is never muted.
+The first time it opens, the standalone application asks for the microphone: macOS calls any audio input that.
+
+### The standalone application
+
+It takes its audio from the input chosen in its audio settings window. It only listens: it has no output, so it cannot feed back, and its input is never muted.
 
 ## The window
 

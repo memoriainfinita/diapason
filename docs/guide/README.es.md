@@ -28,7 +28,7 @@ Después, pide al programa de audio que vuelva a buscar plugins. diapason aparec
 
 ### macOS
 
-Aún no hay release para macOS: los plugins se han probado en Apple Silicon; falta probar la aplicación independiente con una entrada real. Cada ejecución del [CI](https://github.com/memoriainfinita/diapason/actions/workflows/ci.yml) guarda una versión de prueba, para Apple Silicon e Intel, macOS 11 o posterior: abre la última que terminó bien y descarga `diapason-macos` de sus artefactos (hace falta una cuenta de GitHub). La descarga trae otro zip dentro: descomprime también ese.
+Para macOS 11 o posterior, Apple Silicon e Intel, desde las [releases](https://github.com/memoriainfinita/diapason/releases): el `-macos.zip`. Copia cada formato a su carpeta:
 
 | Formato | Archivo | Carpeta |
 |---|---|---|
@@ -44,7 +44,11 @@ No está notarizada, así que macOS bloquea lo que viene de la descarga. Quita l
 xattr -dr com.apple.quarantine .
 ```
 
-La aplicación independiente toma el audio de la entrada que se elija en su ventana de opciones de audio. Solo escucha: no tiene salida, así que no puede realimentarse, y su entrada nunca se silencia.
+La primera vez que se abre, la aplicación independiente pide permiso para el micrófono: macOS llama así a cualquier entrada de audio.
+
+### La aplicación independiente
+
+Toma el audio de la entrada que se elija en su ventana de opciones de audio. Solo escucha: no tiene salida, así que no puede realimentarse, y su entrada nunca se silencia.
 
 ## La ventana
 
